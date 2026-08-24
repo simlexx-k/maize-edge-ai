@@ -1,0 +1,115 @@
+---
+import { ChevronLeft, ChevronRight, Download, Save, ScanSearch } from '@lucide/astro';
+
+import AppLayout from '../layouts/AppLayout.astro';
+import { getDuplicateCandidates, getInventoryById } from '../lib/data';
+
+const inventory = getInventoryById();
+const candidates = getDuplicateCandidates().map((row) => ({
+  ...row,
+  left_width: Number(inventory.get(row.left_image_id)?.width ?? 0),
+  left_height: Number(inventory.get(row.left_image_id)?.height ?? 0),
+  right_width: Number(inventory.get(row.right_image_id)?.width ?? 0),
+  right_height: Number(inventory.get(row.right_image_id)?.height ?? 0),
+}));
+const crossLabel = candidates.filter((row) => row.cross_label === 'true').length;
+const exact = candidates.filter((row) => row.hash_type === 'sha256').length;
+const dataJson = JSON.stringify(candidates).replaceAll('</script', '<\\/script');
+---
+
+<AppLayout
+  title="Duplicate adjudication"
+  eyebrow="Evidence integrity · 18 candidate pairs"
+  description="Compare exact and perceptual matches side by side. Cross-label pairs must be reconciled before any confirmatory split is frozen."
+  wide
+>
+  <div slot="actions" class="heading-actions">
+    <wa-button id="export-duplicates" size="small" appearance="accent" variant="brand" type="button"><Download size={15} />Export adjudication CSV</wa-button>
+  </div>
+
+  <section class="duplicate-summary">
+    <article><strong>{candidates.length}</strong><span>Total candidate pairs</span></article>
+    <article class="critical"><strong>{crossLabel}</strong><span>Cross-label conflicts</span></article>
+    <article><strong>{exact}</strong><span>Byte-identical pairs</span></article>
+    <article><strong id="resolved-count">0</strong><span>Reviewer decisions</span></article>
+    <div class="summary-progress"><div><span>Adjudication progress</span><b><span id="resolved-percent">0</span>%</b></div><wa-progress-bar id="duplicate-progress" value="0" aria-label="Duplicate adjudication progress"></wa-progress-bar></div>
+  </section>
+
+  <section class="duplicate-toolbar card">
+    <div class="control-field"><wa-select id="duplicate-filter" size="small" appearance="filled-outlined" label="Show candidates" value="all"><wa-option value="all">All pairs</wa-option><wa-option value="cross-label">Cross-label only</wa-option><wa-option value="exact">Exact only</wa-option><wa-option value="near">Perceptual only</wa-option><wa-option value="pending">Pending only</wa-option></wa-select></div>
+    <div class="filter-chips" id="candidate-chips" aria-label="Candidate list"></div>
+  </section>
+
+  <section class="compare-card card">
+    <header class="compare-header">
+      <div><span id="candidate-position">Candidate 0 of 0</span><strong class="mono" id="candidate-id">—</strong></div>
+      <div class="candidate-badges"><span class="badge badge-neutral" id="hash-badge">—</span><span class="badge badge-danger" id="cross-label-badge" hidden>Cross-label conflict</span></div>
+      <div class="pair-nav"><button class="button button-secondary button-icon" id="previous-pair" aria-label="Previous pair" data-tooltip="Previous candidate pair"><ChevronLeft size={15} /></button><button class="button button-secondary button-icon" id="next-pair" aria-label="Next pair" data-tooltip="Next candidate pair"><ChevronRight size={15} /></button></div>
+    </header>
+
+    <div class="compare-grid">
+      <article class="evidence-pane">
+        <header><span>Image A</span><strong id="left-label">—</strong></header>
+        <div class="pair-image"><div class="pair-loading">Loading…</div><img id="left-image" alt="Left duplicate candidate" tabindex="0" role="button" data-tooltip="Open both images in inspection view" /></div>
+        <div class="pair-details"><p id="left-filename">—</p><span class="mono" id="left-image-id">—</span><a id="left-original" href="#" target="_blank" rel="noreferrer">Full resolution ↗</a></div>
+      </article>
+      <div class="comparison-marker" aria-hidden="true"><span>vs</span><small id="distance-marker">—</small></div>
+      <article class="evidence-pane">
+        <header><span>Image B</span><strong id="right-label">—</strong></header>
+        <div class="pair-image"><div class="pair-loading">Loading…</div><img id="right-image" alt="Right duplicate candidate" tabindex="0" role="button" data-tooltip="Open both images in inspection view" /></div>
+        <div class="pair-details"><p id="right-filename">—</p><span class="mono" id="right-image-id">—</span><a id="right-original" href="#" target="_blank" rel="noreferrer">Full resolution ↗</a></div>
+      </article>
+    </div>
+
+    <form class="duplicate-decision" id="duplicate-form">
+      <div class="decision-intro"><span>Reviewer decision</span><p>Record whether the pair represents the same underlying evidence and what should happen next.</p></div>
+      <div class="duplicate-choice-block">
+        <wa-callout id="cross-label-callout" variant="warning" size="small" hidden><strong>Conflicting source labels.</strong> Compare lesion morphology before retaining either record.</wa-callout>
+        <wa-radio-group id="duplicate-status-group" class="adjudication-group duplicate-options" name="duplicate-status" aria-label="Duplicate decision" orientation="horizontal" required>
+          <wa-radio appearance="button" value="confirmed_duplicate_keep_left"><span class="adjudication-option"><span><b>Same · keep A</b><small>Exclude image B</small></span></span></wa-radio>
+          <wa-radio appearance="button" value="confirmed_duplicate_keep_right"><span class="adjudication-option"><span><b>Same · keep B</b><small>Exclude image A</small></span></span></wa-radio>
+          <wa-radio appearance="button" value="confirmed_duplicate_exclude_both"><span class="adjudication-option"><span><b>Same · exclude both</b><small>Ground truth is unsafe</small></span></span></wa-radio>
+          <wa-radio appearance="button" value="not_duplicate"><span class="adjudication-option"><span><b>Not duplicates</b><small>Retain both candidates</small></span></span></wa-radio>
+          <wa-radio appearance="button" value="needs_label_reconciliation"><span class="adjudication-option"><span><b>Escalate label</b><small>Pathology decision needed</small></span></span></wa-radio>
+        </wa-radio-group>
+      </div>
+      <div class="control-field"><wa-textarea id="duplicate-notes" size="small" appearance="filled-outlined" label="Decision rationale" rows="4" resize="vertical" placeholder="Describe matching structures, transformations, or why the labels conflict…"></wa-textarea></div>
+      <div class="duplicate-actions"><p id="duplicate-validation" role="alert"></p><wa-button appearance="outlined" type="submit"><Save size={14} />Save decision</wa-button><wa-button appearance="accent" variant="brand" type="button" id="save-next-pair"><ScanSearch size={14} />Save & inspect next</wa-button></div>
+    </form>
+  </section>
+
+  <aside class="method-note">
+    <span class="method-icon">i</span><p><strong>Interpretation note.</strong> A low dHash distance is a screening signal, not an automatic deletion rule. For cross-label pairs, also complete both records in <a href="/review">Image review</a>; this decision file preserves duplicate evidence but does not silently change labels.</p>
+  </aside>
+
+  <script is:inline id="duplicate-data" type="application/json" set:html={dataJson}></script>
+  <script src="../scripts/duplicates.ts"></script>
+</AppLayout>
+
+<style>
+  .heading-actions { display: flex; gap: 9px; }
+  .duplicate-summary { display: grid; grid-template-columns: repeat(4, .75fr) 1.6fr; gap: 1px; margin-bottom: 14px; overflow: hidden; color: white; background: #345747; border-radius: var(--radius); box-shadow: var(--shadow-sm); }
+  .duplicate-summary article, .summary-progress { padding: 17px 19px; background: var(--forest); }.duplicate-summary article strong, .duplicate-summary article span { display: block; }.duplicate-summary article strong { color: #fff8e7; font: 700 27px 'Fraunces Variable', serif; }.duplicate-summary article span { margin-top: 3px; color: #a9c0b3; font-size: 8px; text-transform: uppercase; letter-spacing: .065em; }.duplicate-summary article.critical strong { color: #f1c164; }
+  .summary-progress { display: grid; align-content: center; gap: 9px; }.summary-progress > div:first-child { display: flex; justify-content: space-between; color: #b7c9be; font-size: 9px; }.summary-progress b { color: var(--maize); }.summary-progress wa-progress-bar { --track-color: rgb(255 255 255 / 13%); --indicator-color: var(--maize); }
+  .duplicate-toolbar { display: flex; align-items: center; gap: 16px; min-height: 70px; padding: 10px 14px; margin-bottom: 14px; }.duplicate-toolbar .control-field { flex: 0 0 210px; }
+  .filter-chips { display: flex; flex: 1 1 auto; min-width: 0; max-width: 100%; gap: 6px; overflow-x: auto; padding: 3px 1px; scrollbar-width: thin; overscroll-behavior-inline: contain; }
+  :global(.candidate-chip) { position: relative; flex: 0 0 auto; width: 34px; height: 34px; color: #68736c; background: #f1f1eb; border: 1px solid #d8dbd4; border-radius: 8px; cursor: pointer; font-size: 9px; font-weight: 700; }
+  :global(.candidate-chip.active) { color: white; border-color: var(--forest); background: var(--forest); }
+  :global(.candidate-chip.resolved::after) { content: ''; position: absolute; right: 2px; top: 2px; width: 6px; height: 6px; border: 1px solid white; border-radius: 50%; background: var(--leaf); }
+  :global(.candidate-chip.conflict) { box-shadow: inset 0 -3px 0 var(--danger); }
+  .compare-card { overflow: hidden; }.compare-header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 66px; padding: 0 19px; border-bottom: 1px solid var(--line); }.compare-header > div:first-child span, .compare-header > div:first-child strong { display: block; }.compare-header > div:first-child span { color: var(--muted); font-size: 8px; text-transform: uppercase; letter-spacing: .08em; }.compare-header > div:first-child strong { margin-top: 4px; color: var(--forest); font-size: 9px; }.candidate-badges { display: flex; gap: 6px; }.pair-nav { display: flex; justify-content: flex-end; gap: 6px; }.pair-nav .button { min-height: 34px; }
+  .compare-grid { display: grid; grid-template-columns: 1fr 54px 1fr; align-items: center; padding: 19px; background: #eeeee7; }
+  .evidence-pane { overflow: hidden; background: var(--surface); border: 1px solid #d4d8d0; border-radius: 11px; box-shadow: var(--shadow-sm); }.evidence-pane > header { display: flex; align-items: center; justify-content: space-between; min-height: 45px; padding: 0 13px; border-bottom: 1px solid var(--line); }.evidence-pane header span { color: var(--muted); font-size: 8px; text-transform: uppercase; letter-spacing: .08em; }.evidence-pane header strong { color: var(--forest); font-size: 10px; }
+  .pair-image { position: relative; display: grid; place-items: center; height: min(41vw, 470px); min-height: 360px; overflow: hidden; background: #20342a; }.pair-image img { width: 100%; height: 100%; object-fit: contain; opacity: 0; cursor: zoom-in; transition: opacity .18s ease, filter .18s ease; }.pair-image img:hover { filter: brightness(1.06); }.pair-image img.loaded { opacity: 1; }.pair-loading { position: absolute; color: #cbd5ce; font-size: 9px; }
+  .pair-details { position: relative; padding: 12px 13px; }.pair-details p { overflow: hidden; margin: 0 0 5px; color: #34443a; font-size: 10px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }.pair-details span { display: block; color: var(--muted); }.pair-details a { position: absolute; right: 13px; bottom: 12px; color: var(--leaf); font-size: 8px; font-weight: 700; text-decoration: none; }
+  .comparison-marker { position: relative; z-index: 2; display: grid; justify-items: center; gap: 8px; }.comparison-marker span { display: grid; place-items: center; width: 39px; height: 39px; color: var(--forest); background: var(--maize); border: 4px solid #eeeee7; border-radius: 50%; font: 700 12px 'Fraunces Variable', serif; }.comparison-marker small { padding: 4px 6px; color: #5f6a63; background: #dedfd8; border-radius: 5px; font-size: 7px; white-space: nowrap; }
+  .duplicate-decision { display: grid; grid-template-columns: .7fr 2.3fr 1.15fr; gap: 18px; padding: 18px 20px; border-top: 1px solid var(--line); }.decision-intro > span { color: var(--forest); font-size: 11px; font-weight: 700; }.decision-intro p { margin: 5px 0 0; color: var(--muted); font-size: 8px; line-height: 1.5; }.duplicate-choice-block { min-width: 0; }.duplicate-choice-block wa-callout { margin-bottom: 9px; font-size: 8px; }.duplicate-options::part(form-control-input) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .duplicate-actions { grid-column: 2 / -1; display: flex; align-items: center; justify-content: flex-end; gap: 7px; }.duplicate-actions p { flex: 1; margin: 0; color: var(--danger); font-size: 8px; }
+  .method-note { display: flex; align-items: flex-start; gap: 10px; max-width: 900px; margin: 14px auto 0; color: #626f67; font-size: 9px; line-height: 1.6; }.method-note p { margin: 0; }.method-note a { color: var(--forest); font-weight: 700; }.method-icon { display: grid; place-items: center; flex: 0 0 19px; height: 19px; color: var(--forest); background: var(--maize-soft); border-radius: 50%; font: 700 10px 'Fraunces Variable', serif; }
+  @media (max-width: 1100px) { .duplicate-summary { grid-template-columns: repeat(4, 1fr); }.summary-progress { grid-column: 1 / -1; }.duplicate-decision { grid-template-columns: 1fr 2fr; }.duplicate-decision > .control-field { grid-column: 1 / -1; }.pair-image { min-height: 300px; } }
+  @media (max-width: 760px) { .duplicate-summary { grid-template-columns: 1fr 1fr; }.summary-progress { grid-column: 1 / -1; }.duplicate-toolbar { display: block; }.duplicate-toolbar .control-field { margin-bottom: 10px; }.compare-header { grid-template-columns: 1fr auto; padding: 10px 14px; }.candidate-badges { grid-row: 2; margin-top: 8px; }.pair-nav { grid-row: span 2; }.compare-grid { display: grid; grid-template-columns: 1fr; gap: 0; padding: 10px; }.comparison-marker { height: 34px; }.comparison-marker span { width: 34px; height: 34px; }.comparison-marker small { display: none; }.pair-image { height: min(54vh, 420px); min-height: 240px; }.duplicate-decision { display: block; padding: 16px 13px; }.duplicate-choice-block { margin: 14px 0; }.duplicate-options::part(form-control-input) { grid-template-columns: 1fr 1fr; }.duplicate-decision .control-field { margin-bottom: 12px; }.duplicate-actions { flex-wrap: wrap; }.duplicate-actions p { flex-basis: 100%; } }
+  @media (max-width: 480px) { .heading-actions, .heading-actions wa-button { width: 100%; }.duplicate-summary article, .summary-progress { padding: 13px; }.duplicate-summary article strong { font-size: 23px; }.duplicate-toolbar .control-field { width: 100%; }.filter-chips { padding-bottom: 4px; }.compare-header { grid-template-columns: 1fr auto; }.candidate-badges { max-width: 210px; flex-wrap: wrap; }.evidence-pane > header { min-height: 40px; }.pair-image { height: 42vh; }.pair-details a { position: static; display: inline-block; margin-top: 8px; }.duplicate-options::part(form-control-input) { grid-template-columns: 1fr; }.duplicate-actions wa-button { width: 100%; } }
+  @container content (max-width: 1000px) { .duplicate-summary { grid-template-columns: repeat(4, 1fr); }.summary-progress { grid-column: 1 / -1; }.duplicate-decision { grid-template-columns: 1fr 2fr; }.duplicate-decision > .control-field { grid-column: 1 / -1; }.pair-image { min-height: 300px; } }
+  @container content (max-width: 720px) { .duplicate-summary { grid-template-columns: 1fr 1fr; }.duplicate-toolbar { display: block; }.duplicate-toolbar .control-field { width: 100%; margin-bottom: 10px; }.compare-header { grid-template-columns: minmax(0, 1fr) auto; padding: 10px 14px; }.candidate-badges { grid-row: 2; margin-top: 8px; flex-wrap: wrap; }.pair-nav { grid-row: span 2; }.compare-grid { grid-template-columns: 1fr; padding: 10px; }.comparison-marker { height: 34px; }.comparison-marker small { display: none; }.pair-image { height: min(54dvh, 420px); min-height: 230px; }.duplicate-decision { display: block; padding: 16px 13px; }.duplicate-choice-block { margin: 14px 0; }.duplicate-options::part(form-control-input) { grid-template-columns: 1fr 1fr; }.duplicate-decision .control-field { margin-bottom: 12px; }.duplicate-actions { flex-wrap: wrap; }.duplicate-actions p { flex-basis: 100%; } }
+  @container content (max-width: 460px) { .duplicate-options::part(form-control-input) { grid-template-columns: 1fr; }.duplicate-actions wa-button { width: 100%; }.pair-image { height: 42dvh; }.pair-details a { position: static; display: inline-block; margin-top: 8px; } }
+</style>

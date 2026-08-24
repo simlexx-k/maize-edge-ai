@@ -1,0 +1,217 @@
+---
+import '@fontsource-variable/dm-sans';
+import '@fontsource-variable/fraunces/wght.css';
+import {
+  BookOpenCheck,
+  ChevronRight,
+  Command,
+  CopyCheck,
+  Database,
+  Images,
+  LayoutDashboard,
+  LockKeyhole,
+  Menu,
+  Search,
+  ShieldCheck,
+  Sprout,
+} from '@lucide/astro';
+
+import '../styles/global.css';
+
+type Props = {
+  title: string;
+  eyebrow?: string;
+  description?: string;
+  wide?: boolean;
+};
+
+const {
+  title,
+  eyebrow = 'Maize evidence review',
+  description,
+  wide = false,
+} = Astro.props;
+const currentPath = Astro.url.pathname;
+const links = [
+  { href: '/', label: 'Overview', icon: 'overview', meta: 'Audit pulse', count: '' },
+  { href: '/review', label: 'Image review', icon: 'review', meta: 'Pending crops', count: '376' },
+  { href: '/duplicates', label: 'Duplicate lab', icon: 'duplicates', meta: 'Candidate pairs', count: '18' },
+  { href: '/data', label: 'Data explorer', icon: 'data', meta: 'Manifest records', count: '4,228' },
+  { href: '/protocol', label: 'Protocol', icon: 'protocol', meta: 'Review rules', count: '' },
+];
+const isActive = (href: string) =>
+  href === '/' ? currentPath === '/' : currentPath.startsWith(href);
+const activePage = links.find((link) => isActive(link.href)) ?? links[0];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta
+      name="description"
+      content={description ?? 'Agronomic review workspace for the maize edge AI dataset audit.'}
+    />
+    <meta name="theme-color" content="#143c2c" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>{title} · Maize Evidence Desk</title>
+  </head>
+  <body>
+    <wa-page
+      id="reviewer-shell"
+      class="app-page"
+      mobile-breakpoint="1120px"
+      navigation-placement="start"
+      disable-navigation-toggle
+    >
+      <span slot="skip-to-content">Skip navigation and open reviewer content</span>
+
+      <header slot="header" class="shell-header">
+        <div class="shell-header-start">
+          <button
+            class="shell-menu-toggle"
+            type="button"
+            data-toggle-nav
+            aria-label="Open primary navigation"
+            aria-controls="reviewer-navigation"
+            aria-expanded="false"
+          >
+            <Menu size={20} stroke-width={2} />
+            <span>Menu</span>
+          </button>
+
+          <a class="shell-brand" href="/" aria-label="Maize Evidence Desk home">
+            <span class="shell-brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 42 42">
+                <path d="M21 4c7 6 9 14 5 23-2 5-5 8-5 8s-4-4-5-10c-2-8 0-15 5-21Z" />
+                <path d="M20.5 13v22M21 18c-5-4-9-4-12-2 2 7 6 11 12 12M21 22c5-5 9-5 12-3-2 7-6 10-12 11" />
+              </svg>
+            </span>
+            <span class="shell-brand-copy">
+              <strong>Maize Evidence</strong>
+              <small>Dataset review desk</small>
+            </span>
+          </a>
+        </div>
+
+        <div class="shell-header-context" aria-label="Current research phase">
+          <span class="shell-context-icon"><Sprout size={15} /></span>
+          <span><small>Research phase</small><strong>Dataset audit · M01</strong></span>
+        </div>
+
+        <div class="shell-header-actions">
+          <span class="shell-session"><i></i>Local evidence session</span>
+          <button
+            class="shell-search"
+            id="context-command-trigger"
+            type="button"
+            data-command-trigger
+            data-tooltip="Search pages and reviewer tools"
+            data-tooltip-placement="bottom"
+            aria-label="Open quick find"
+          >
+            <Search size={16} />
+            <span class="shell-search-copy">Quick find</span>
+            <kbd>Ctrl K</kbd>
+          </button>
+        </div>
+      </header>
+
+      <div slot="subheader" class="shell-subheader">
+        <nav class="shell-breadcrumb" aria-label="Breadcrumb">
+          <a href="/">Milestone 1</a>
+          <ChevronRight size={13} aria-hidden="true" />
+          <span aria-current="page">{activePage.label}</span>
+        </nav>
+        <span class="shell-subheader-note"><ShieldCheck size={13} />Source manifests read-only</span>
+      </div>
+
+      <div slot="navigation-header" class="shell-nav-header">
+        <span class="shell-nav-kicker">Research instrument</span>
+        <strong>Dataset audit</strong>
+        <small>Milestone 01 · Pre-training evidence</small>
+      </div>
+
+      <div slot="navigation" id="reviewer-navigation" class="shell-navigation" role="navigation" aria-label="Primary navigation">
+        <span class="shell-nav-section">Workspace</span>
+        <div class="shell-nav-list">
+          {links.slice(0, 4).map((link) => (
+            <a
+              href={link.href}
+              class:list={['shell-nav-link', { active: isActive(link.href) }]}
+              aria-current={isActive(link.href) ? 'page' : undefined}
+            >
+              <span class="shell-nav-icon" aria-hidden="true">
+                {link.icon === 'overview' && <LayoutDashboard size={19} stroke-width={1.8} />}
+                {link.icon === 'review' && <Images size={19} stroke-width={1.8} />}
+                {link.icon === 'duplicates' && <CopyCheck size={19} stroke-width={1.8} />}
+                {link.icon === 'data' && <Database size={19} stroke-width={1.8} />}
+              </span>
+              <span class="shell-nav-copy"><strong>{link.label}</strong><small>{link.meta}</small></span>
+              <span class="shell-nav-end">
+                {link.count && <b>{link.count}</b>}
+                {isActive(link.href) && <ChevronRight size={14} aria-hidden="true" />}
+              </span>
+            </a>
+          ))}
+        </div>
+
+        <span class="shell-nav-section shell-nav-section--reference">Reference</span>
+        <div class="shell-nav-list">
+          {links.slice(4).map((link) => (
+            <a
+              href={link.href}
+              class:list={['shell-nav-link', { active: isActive(link.href) }]}
+              aria-current={isActive(link.href) ? 'page' : undefined}
+            >
+              <span class="shell-nav-icon" aria-hidden="true"><BookOpenCheck size={19} stroke-width={1.8} /></span>
+              <span class="shell-nav-copy"><strong>{link.label}</strong><small>{link.meta}</small></span>
+              <span class="shell-nav-end">{isActive(link.href) && <ChevronRight size={14} aria-hidden="true" />}</span>
+            </a>
+          ))}
+        </div>
+      </div>
+
+      <div slot="navigation-footer" class="shell-nav-footer">
+        <button class="shell-command-card" id="sidebar-command-trigger" type="button" data-command-trigger>
+          <Search size={16} />
+          <span><strong>Find anything</strong><small>Images, records, or tools</small></span>
+          <kbd>Ctrl K</kbd>
+        </button>
+        <div class="shell-evidence-state">
+          <span class="shell-lock-orbit"><LockKeyhole size={14} /></span>
+          <span><strong>Draft evidence</strong><small>Split freeze remains locked</small></span>
+        </div>
+      </div>
+
+      <div class="content-column">
+        <main id="main-content" class:list={['page-shell', { 'page-shell--wide': wide }] }>
+          <header class="page-heading" data-reveal>
+            <div>
+              <p class="eyebrow"><span></span>{eyebrow}</p>
+              <h1>{title}</h1>
+              {description && <p class="page-description">{description}</p>}
+            </div>
+            <slot name="actions" />
+          </header>
+          <slot />
+        </main>
+      </div>
+    </wa-page>
+
+    <dialog class="command-palette" id="command-palette" aria-labelledby="command-title">
+      <div class="command-search-row">
+        <Search size={19} />
+        <label class="sr-only" for="command-input" id="command-title">Find a page or reviewer tool</label>
+        <input id="command-input" type="search" placeholder="Find a page, image workflow, or protocol rule…" autocomplete="off" />
+        <kbd>Esc</kbd>
+      </div>
+      <div class="command-results" id="command-results"></div>
+      <footer><span><Command size={12} />Navigate with arrows</span><span><kbd>↵</kbd> Open</span><span>Fuzzy search by Fuse.js</span></footer>
+    </dialog>
+
+    <div class="toast" id="global-toast" role="status" aria-live="polite"></div>
+    <script src="../scripts/app-shell.ts"></script>
+  </body>
+</html>

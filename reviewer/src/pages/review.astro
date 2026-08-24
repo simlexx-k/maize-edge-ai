@@ -1,0 +1,235 @@
+---
+import {
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  ExternalLink,
+  FileUp,
+  Keyboard,
+  RotateCcw,
+  Save,
+  SaveAll,
+  ZoomIn,
+} from '@lucide/astro';
+
+import AppLayout from '../layouts/AppLayout.astro';
+import { getInventoryById, getReviewQueue } from '../lib/data';
+
+const queue = getReviewQueue();
+const inventory = getInventoryById();
+const items = queue.map((row) => {
+  const source = inventory.get(row.image_id);
+  return {
+    ...row,
+    domain: source?.domain ?? '',
+    source_split: source?.source_split ?? '',
+    width: Number(source?.width ?? 0),
+    height: Number(source?.height ?? 0),
+    file_size_bytes: Number(source?.file_size_bytes ?? 0),
+    parent_image_id: source?.parent_image_id ?? '',
+    exact_duplicate_group: source?.exact_duplicate_group ?? '',
+    near_duplicate_group: source?.near_duplicate_group ?? '',
+  };
+});
+const dataJson = JSON.stringify(items).replaceAll('</script', '<\\/script');
+---
+
+<AppLayout
+  title="Field image review"
+  eyebrow="Agronomist workspace · 376 PlantDoc crops"
+  description="Assess image quality and disease evidence independently. Every accepted or excluded crop must carry an explicit, attributable decision."
+  wide
+>
+  <div slot="actions" class="heading-actions">
+    <input id="review-import" type="file" accept=".csv,text/csv" hidden />
+    <wa-button id="import-review" size="small" appearance="outlined" type="button"><FileUp size={15} />Import session</wa-button>
+    <wa-button id="export-review" size="small" appearance="accent" variant="brand" type="button"><Download size={15} />Export evidence CSV</wa-button>
+  </div>
+
+  <section class="review-toolbar card" aria-label="Review filters and progress">
+    <div class="identity-field control-field">
+      <wa-input id="reviewer-name" size="small" appearance="filled-outlined" label="Reviewer identity or role" placeholder="e.g. Agronomist 01" autocomplete="name" with-clear></wa-input>
+    </div>
+    <div class="filter-field control-field">
+      <wa-select id="filter-label" size="small" appearance="filled-outlined" label="Proposed label" value="all">
+        <wa-option value="all">All disease classes</wa-option>
+        <wa-option value="gray_leaf_spot">Gray leaf spot</wa-option>
+        <wa-option value="leaf_blight">Leaf blight</wa-option>
+        <wa-option value="rust">Rust</wa-option>
+      </wa-select>
+    </div>
+    <div class="filter-field control-field">
+      <wa-select id="filter-status" size="small" appearance="filled-outlined" label="Review status" value="pending">
+        <wa-option value="all">All decisions</wa-option>
+        <wa-option value="pending">Pending only</wa-option>
+        <wa-option value="reviewed">Reviewed only</wa-option>
+        <wa-option value="flagged">Uncertain / excluded</wa-option>
+      </wa-select>
+    </div>
+    <div class="search-field control-field">
+      <wa-input id="filter-search" size="small" appearance="filled-outlined" type="search" label="Find image" placeholder="Filename or image ID" with-clear></wa-input>
+    </div>
+    <div class="toolbar-progress">
+      <div><span>Session progress</span><strong><span id="toolbar-reviewed">0</span> / {items.length}</strong></div>
+      <wa-progress-bar id="toolbar-progress-bar" value="0" aria-label="Session progress"></wa-progress-bar>
+    </div>
+  </section>
+
+  <section class="review-workspace card">
+    <aside class="queue-panel" aria-label="Filtered review queue">
+      <header>
+        <div><span>Review queue</span><strong id="queue-count">0 images</strong></div>
+        <button class="button button-icon button-quiet" id="clear-filters" aria-label="Clear filters" data-tooltip="Clear all queue filters"><RotateCcw size={15} /></button>
+      </header>
+      <div class="queue-list" id="queue-list"></div>
+    </aside>
+
+    <div class="image-stage">
+      <div class="image-stage-top">
+        <div>
+          <span class="badge badge-info" id="active-label">—</span>
+          <span class="badge badge-neutral" id="active-source-split">—</span>
+          <span class="badge badge-danger" id="active-conflict" hidden>Duplicate candidate</span>
+        </div>
+        <div class="image-counter"><strong id="active-position">0</strong><span> of </span><span id="filtered-total">0</span></div>
+      </div>
+      <div class="image-frame" id="image-frame">
+        <div class="image-loading" id="image-loading"><span></span>Loading evidence…</div>
+        <img id="active-image" alt="Selected maize disease crop" />
+        <div class="image-tools">
+          <button id="zoom-image" class="image-tool" type="button" data-tooltip="Inspect with pan and zoom"><ZoomIn size={14} />Zoom evidence</button>
+          <a id="open-original" class="image-tool" href="#" target="_blank" rel="noreferrer"><ExternalLink size={14} />Original</a>
+        </div>
+      </div>
+      <div class="image-metadata">
+        <div class="metadata-primary">
+          <p id="active-filename">Select an image</p>
+          <span class="mono" id="active-id">—</span>
+        </div>
+        <dl>
+          <div><dt>Dimensions</dt><dd id="active-dimensions">—</dd></div>
+          <div><dt>File size</dt><dd id="active-size">—</dd></div>
+          <div><dt>Original label</dt><dd id="active-original-label">—</dd></div>
+          <div><dt>Parent group</dt><dd class="mono" id="active-parent">—</dd></div>
+        </dl>
+      </div>
+      <div class="image-navigation">
+        <button class="button button-secondary" id="previous-image" type="button"><ChevronLeft size={14} />Previous <kbd>K</kbd></button>
+        <span>Inspect disease morphology, framing, and diagnostic sufficiency before assigning a label.</span>
+        <button class="button button-secondary" id="next-image" type="button">Next <kbd>J</kbd><ChevronRight size={14} /></button>
+      </div>
+    </div>
+
+    <form class="decision-panel" id="decision-form">
+      <header>
+        <div><span>Adjudication</span><strong id="decision-state">Pending</strong></div>
+        <span class="autosave-state" id="autosave-state">Local session</span>
+      </header>
+
+      <section class="adjudication-section">
+        <div class="adjudication-section-head"><span>1</span><div><strong>Image quality</strong><p>Can this crop support a defensible visual diagnosis?</p></div></div>
+        <wa-radio-group id="quality-group" class="adjudication-group" name="quality" aria-label="Image quality" orientation="horizontal" required>
+          <wa-radio appearance="button" value="acceptable"><span class="adjudication-option"><span><b>Acceptable</b><small>Clear and usable</small></span></span></wa-radio>
+          <wa-radio appearance="button" value="minor_issue"><span class="adjudication-option"><span><b>Minor issue</b><small>Usable with caveat</small></span></span></wa-radio>
+          <wa-radio appearance="button" value="poor"><span class="adjudication-option"><span><b>Poor quality</b><small>Blur, crop, lighting</small></span></span></wa-radio>
+          <wa-radio appearance="button" value="not_maize"><span class="adjudication-option"><span><b>Not maize</b><small>Irrelevant subject</small></span></span></wa-radio>
+          <wa-radio appearance="button" value="diagram_or_non_photo"><span class="adjudication-option"><span><b>Non-photo</b><small>Diagram or composite</small></span></span></wa-radio>
+          <wa-radio appearance="button" value="unusable"><span class="adjudication-option"><span><b>Unusable</b><small>No defensible evidence</small></span></span></wa-radio>
+        </wa-radio-group>
+      </section>
+
+      <section class="adjudication-section">
+        <div class="adjudication-section-head"><span>2</span><div><strong>Disease label</strong><p>Judge visible evidence; do not confirm from the filename alone.</p></div></div>
+        <wa-radio-group id="disease-group" class="adjudication-group disease-options" name="disease" aria-label="Disease label" orientation="horizontal" required>
+          <wa-radio class="wide" appearance="button" value="confirmed"><span class="adjudication-option"><span><b>Confirm proposed label</b></span><kbd>1</kbd></span></wa-radio>
+          <wa-radio appearance="button" value="relabel:gray_leaf_spot"><span class="adjudication-option"><span><b>Gray leaf spot</b></span><kbd>2</kbd></span></wa-radio>
+          <wa-radio appearance="button" value="relabel:leaf_blight"><span class="adjudication-option"><span><b>Leaf blight</b></span><kbd>3</kbd></span></wa-radio>
+          <wa-radio appearance="button" value="relabel:rust"><span class="adjudication-option"><span><b>Rust</b></span><kbd>4</kbd></span></wa-radio>
+          <wa-radio appearance="button" value="uncertain"><span class="adjudication-option"><span><b>Uncertain</b></span><kbd>U</kbd></span></wa-radio>
+          <wa-radio appearance="button" value="exclude"><span class="adjudication-option"><span><b>Exclude</b></span><kbd>X</kbd></span></wa-radio>
+        </wa-radio-group>
+      </section>
+
+      <section class="adjudication-section">
+        <div class="adjudication-section-head"><span>3</span><div><strong>Dataset decision</strong><p>Apply the protocol outcome while preserving the audit trail.</p></div></div>
+        <wa-radio-group id="usable-group" class="adjudication-group" name="usable" aria-label="Dataset decision" orientation="horizontal" required>
+          <wa-radio appearance="button" value="include"><span class="adjudication-option"><span><b>Include</b><small>Retain in benchmark</small></span></span></wa-radio>
+          <wa-radio appearance="button" value="exclude"><span class="adjudication-option"><span><b>Exclude</b><small>Audit trail only</small></span></span></wa-radio>
+        </wa-radio-group>
+      </section>
+
+      <div class="control-field notes-field">
+        <wa-textarea id="review-notes" size="small" appearance="filled-outlined" label="Review notes" rows="3" resize="vertical" placeholder="Describe lesions, uncertainty, image defects, or reason for exclusion…"></wa-textarea>
+      </div>
+
+      <div class="decision-actions">
+        <wa-button id="save-current" appearance="outlined" type="submit"><Save size={14} />Save decision</wa-button>
+        <wa-button id="save-next" appearance="accent" variant="brand" type="button"><SaveAll size={14} />Save & next <kbd>S</kbd></wa-button>
+      </div>
+      <p class="validation-message" id="validation-message" role="alert"></p>
+    </form>
+  </section>
+
+  <aside class="keyboard-help">
+    <strong><Keyboard size={13} />Keyboard:</strong><span><kbd>J</kbd>/<kbd>K</kbd> navigate</span><span><kbd>1–4</kbd> label</span><span><kbd>U</kbd> uncertain</span><span><kbd>X</kbd> exclude</span><span><kbd>S</kbd> save & next</span>
+  </aside>
+
+  <script is:inline id="review-data" type="application/json" set:html={dataJson}></script>
+  <script src="../scripts/review.ts"></script>
+</AppLayout>
+
+<style>
+  .heading-actions { display: flex; gap: 9px; }
+  .review-toolbar { display: grid; grid-template-columns: 1.2fr .9fr .8fr 1fr 1.05fr; gap: 12px; align-items: end; padding: 15px 17px; margin-bottom: 14px; }
+  .review-toolbar .control-field { min-width: 0; }
+  .toolbar-progress { display: grid; gap: 9px; align-self: center; padding-left: 6px; }
+  .toolbar-progress > div:first-child { display: flex; justify-content: space-between; color: var(--muted); font-size: 9px; }.toolbar-progress strong { color: var(--forest); }
+  .review-workspace { display: grid; grid-template-columns: 218px minmax(380px, 1fr) 370px; min-height: 720px; overflow: hidden; }
+  .queue-panel, .decision-panel { min-width: 0; background: #fbfaf5; }
+  .queue-panel { border-right: 1px solid var(--line); }
+  .queue-panel > header, .decision-panel > header { display: flex; align-items: center; justify-content: space-between; height: 62px; padding: 0 16px; border-bottom: 1px solid var(--line); }
+  .queue-panel header span, .decision-panel header span { display: block; color: var(--muted); font-size: 9px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+  .queue-panel header strong, .decision-panel header strong { display: block; margin-top: 3px; color: var(--forest); font-size: 11px; }
+  .queue-list { height: 658px; overflow-y: auto; padding: 7px; scrollbar-width: thin; scrollbar-color: #b8c1b9 transparent; }
+  :global(.queue-item) { display: grid; grid-template-columns: 50px minmax(0, 1fr) auto; align-items: center; gap: 9px; width: 100%; min-height: 62px; padding: 6px; color: inherit; text-align: left; border: 1px solid transparent; border-radius: 9px; background: transparent; cursor: pointer; }
+  :global(.queue-item:hover) { background: #f0f1e9; }
+  :global(.queue-item.active) { border-color: #c6d4c7; background: #e8efe5; }
+  :global(.queue-thumb) { width: 50px; height: 48px; object-fit: cover; border-radius: 7px; background: #dfe3dc; }
+  :global(.queue-copy) { min-width: 0; }
+  :global(.queue-copy strong), :global(.queue-copy span) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  :global(.queue-copy strong) { color: #334239; font-size: 9px; }
+  :global(.queue-copy span) { margin-top: 4px; color: #77827b; font-size: 8px; }
+  :global(.queue-state) { width: 8px; height: 8px; border: 1px solid #abb5ad; border-radius: 50%; }
+  :global(.queue-state.complete) { border-color: var(--leaf); background: var(--leaf); box-shadow: inset 0 0 0 2px #e8efe5; }
+  :global(.queue-state.flagged) { border-color: var(--danger); background: var(--danger); }
+  :global(.queue-empty) { padding: 40px 12px; color: var(--muted); text-align: center; font-size: 10px; line-height: 1.5; }
+  .image-stage { display: grid; grid-template-rows: 62px minmax(360px, 1fr) auto auto; min-width: 0; background: #eeeee7; }
+  .image-stage-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 18px; background: var(--surface); border-bottom: 1px solid var(--line); }
+  .image-stage-top > div:first-child { display: flex; gap: 6px; flex-wrap: wrap; }.image-counter { color: var(--muted); font-size: 10px; }.image-counter strong { color: var(--forest); }
+  .image-frame { position: relative; display: grid; place-items: center; min-height: 440px; overflow: hidden; background-color: #d8dbd2; background-image: linear-gradient(45deg, #d1d5cc 25%, transparent 25%), linear-gradient(-45deg, #d1d5cc 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #d1d5cc 75%), linear-gradient(-45deg, transparent 75%, #d1d5cc 75%); background-size: 24px 24px; background-position: 0 0, 0 12px, 12px -12px, -12px 0; }
+  .image-frame img { width: 100%; height: 100%; max-height: 510px; object-fit: contain; background: rgb(17 31 23 / 78%); opacity: 0; transition: opacity .18s ease; }.image-frame img.loaded { opacity: 1; }
+  .image-loading { position: absolute; z-index: 2; display: flex; align-items: center; gap: 8px; padding: 8px 11px; color: white; background: rgb(16 39 29 / 72%); border-radius: 8px; font-size: 9px; }.image-loading span { width: 10px; height: 10px; border: 2px solid rgb(255 255 255 / 35%); border-top-color: white; border-radius: 50%; animation: spin .8s linear infinite; }.image-loading[hidden] { display: none; }
+  .image-tools { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 5px; }.image-tool { display: inline-flex; align-items: center; gap: 5px; min-height: 31px; padding: 0 10px; color: white; background: rgb(17 43 32 / 84%); border: 1px solid rgb(255 255 255 / 12%); border-radius: 7px; cursor: pointer; text-decoration: none; font-size: 8px; font-weight: 700; backdrop-filter: blur(7px); }.image-tool:hover { background: rgb(22 66 45 / 94%); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .image-metadata { padding: 15px 18px; background: var(--surface); border-top: 1px solid var(--line); }
+  .metadata-primary { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }.metadata-primary p { margin: 0; color: var(--forest); font-size: 11px; font-weight: 700; }.metadata-primary span { color: var(--muted); }
+  .image-metadata dl { display: grid; grid-template-columns: .7fr .65fr 1fr 1.4fr; gap: 15px; margin: 0; }.image-metadata dt { color: #88928b; font-size: 8px; text-transform: uppercase; letter-spacing: .06em; }.image-metadata dd { overflow: hidden; margin: 3px 0 0; color: #435047; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+  .image-navigation { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; background: #f6f5ef; border-top: 1px solid var(--line); }.image-navigation > span { max-width: 310px; color: #78837b; text-align: center; font-size: 8px; line-height: 1.5; }.image-navigation .button { min-height: 34px; padding: 0 10px; font-size: 9px; }
+  kbd { display: inline-grid; place-items: center; min-width: 17px; height: 17px; padding: 0 4px; color: #68736b; background: #f0f0ea; border: 1px solid #d1d4ce; border-bottom-width: 2px; border-radius: 4px; font: 700 8px 'DM Sans Variable', sans-serif; }
+  .decision-panel { border-left: 1px solid var(--line); }
+  .autosave-state { color: var(--leaf) !important; font-size: 8px !important; }
+  .decision-panel .disease-options .wide { grid-column: 1 / -1; }
+  .decision-panel .disease-options wa-radio:nth-last-child(-n + 2)::part(base) { border-color: #dfc5bf; }
+  .decision-panel .disease-options wa-radio:nth-last-child(-n + 2)[checked] { color: #7d352d; border-color: var(--danger); background: var(--danger-soft); box-shadow: inset 0 0 0 1px var(--danger); }
+  .notes-field { padding: 16px 17px 0; }
+  .decision-actions { display: grid; grid-template-columns: .8fr 1.2fr; gap: 7px; padding: 13px 17px 0; }.decision-actions wa-button { width: 100%; }.decision-actions wa-button[variant='brand'] kbd { color: white; border-color: rgb(255 255 255 / 26%); background: rgb(255 255 255 / 13%); }
+  .validation-message { min-height: 18px; margin: 7px 17px 12px; color: var(--danger); font-size: 8px; }
+  .keyboard-help { display: flex; justify-content: center; gap: 18px; padding: 13px; color: #7c8780; font-size: 9px; }.keyboard-help strong { display: flex; align-items: center; gap: 5px; color: #4a584f; }.keyboard-help span { display: flex; align-items: center; gap: 4px; }
+  @media (max-width: 1280px) { .review-workspace { grid-template-columns: 190px minmax(340px, 1fr) 350px; }.review-toolbar { grid-template-columns: 1fr 1fr 1fr; }.toolbar-progress { grid-column: span 2; }.image-metadata dl { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 1180px) { .review-workspace { grid-template-columns: 180px minmax(0, 1fr); }.decision-panel { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); border-left: 0; }.decision-panel > header, .notes-field, .decision-actions, .validation-message { grid-column: 1 / -1; }.decision-panel .adjudication-section { border-right: 1px solid var(--line); }.queue-list { height: 590px; } }
+  @media (max-width: 760px) { .heading-actions { width: 100%; }.heading-actions wa-button { flex: 1; }.review-toolbar { grid-template-columns: 1fr 1fr; }.identity-field, .search-field, .toolbar-progress { grid-column: 1 / -1; }.review-workspace { display: block; }.queue-panel { border: 0; }.queue-list { display: flex; height: 82px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x proximity; }.queue-panel > header { height: 52px; }:global(.queue-item) { grid-template-columns: 44px 100px auto; flex: 0 0 176px; scroll-snap-align: start; }.image-frame { min-height: 320px; height: min(56vh, 480px); }.image-frame img { max-height: none; }.decision-panel { display: block; }.decision-panel .adjudication-section { border-right: 0; }.image-navigation > span { display: none; }.keyboard-help { display: none; }.image-metadata dl { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 480px) { .review-toolbar { display: block; padding: 12px; }.review-toolbar > * + * { margin-top: 10px; }.image-stage-top { height: auto; min-height: 58px; padding: 8px 12px; }.image-metadata { padding: 12px; }.metadata-primary { display: block; }.metadata-primary span { display: block; margin-top: 4px; }.image-navigation { padding: 8px; }.image-navigation .button { min-width: 0; padding: 0 8px; }.decision-actions { grid-template-columns: 1fr; }.adjudication-section { padding: 14px 12px; }.adjudication-group::part(form-control-input) { grid-template-columns: 1fr; }.decision-panel .disease-options .wide { grid-column: auto; } }
+  @container content (max-width: 1120px) { .review-workspace { grid-template-columns: 180px minmax(0, 1fr); }.decision-panel { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); border-left: 0; }.decision-panel > header, .notes-field, .decision-actions, .validation-message { grid-column: 1 / -1; }.decision-panel .adjudication-section { border-right: 1px solid var(--line); }.queue-list { height: 590px; } }
+  @container content (max-width: 720px) { .review-toolbar { grid-template-columns: 1fr 1fr; }.identity-field, .search-field, .toolbar-progress { grid-column: 1 / -1; }.review-workspace { display: block; }.queue-panel { border: 0; }.queue-list { display: flex; height: 82px; overflow: auto hidden; scroll-snap-type: x proximity; }.queue-panel > header { height: 52px; }:global(.queue-item) { grid-template-columns: 44px 100px auto; flex: 0 0 176px; scroll-snap-align: start; }.image-frame { min-height: 300px; height: min(56dvh, 480px); }.image-frame img { max-height: none; }.decision-panel { display: block; }.decision-panel .adjudication-section { border-right: 0; }.image-navigation > span, .keyboard-help { display: none; }.image-metadata dl { grid-template-columns: 1fr 1fr; } }
+  @container content (max-width: 460px) { .review-toolbar { display: block; padding: 12px; }.review-toolbar > * + * { margin-top: 10px; }.image-stage-top { height: auto; min-height: 58px; padding: 8px 12px; }.image-metadata { padding: 12px; }.metadata-primary { display: block; }.metadata-primary span { display: block; margin-top: 4px; }.image-navigation { padding: 8px; }.image-navigation .button { min-width: 0; padding: 0 8px; }.decision-actions { grid-template-columns: 1fr; }.adjudication-section { padding: 14px 12px; }.adjudication-group::part(form-control-input) { grid-template-columns: 1fr; }.decision-panel .disease-options .wide { grid-column: auto; } }
+</style>

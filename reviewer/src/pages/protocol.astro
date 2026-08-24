@@ -1,0 +1,150 @@
+---
+import { ArrowRight, ExternalLink, FileText, Map } from '@lucide/astro';
+
+import AppLayout from '../layouts/AppLayout.astro';
+import { getSplitSummary } from '../lib/data';
+
+const split = getSplitSummary();
+---
+
+<AppLayout
+  title="Review protocol"
+  eyebrow="Scientific guardrails · Read before adjudication"
+  description="The minimum decision framework for converting an automatically audited image inventory into expert-reviewed research evidence."
+>
+  <div slot="actions" class="heading-actions">
+    <wa-button size="small" appearance="outlined" href="/api/document/roadmap" target="_blank"><Map size={14} />Open roadmap<ExternalLink size={13} /></wa-button>
+    <wa-button size="small" appearance="accent" variant="brand" href="/api/document/protocol" target="_blank"><FileText size={14} />Full protocol<ExternalLink size={13} /></wa-button>
+  </div>
+
+  <section class="protocol-hero">
+    <div>
+      <p class="protocol-kicker">Primary review question</p>
+      <blockquote>Does the visible maize-leaf evidence support this disease label strongly enough to retain the image in a scientifically defensible cross-domain benchmark?</blockquote>
+    </div>
+    <aside><span>Current state</span><strong>{split.status.replaceAll('_', ' ')}</strong><p>{split.blockers.length} automated freeze gates remain open.</p></aside>
+  </section>
+
+  <nav class="protocol-nav card" aria-label="Protocol sections">
+    <a href="#scope">01 · Scope</a><a href="#decision">02 · Decision rule</a><a href="#morphology">03 · Morphology cues</a><a href="#conflicts">04 · Conflicts</a><a href="#freeze">05 · Freeze gate</a>
+  </nav>
+
+  <div class="protocol-layout">
+    <article class="protocol-content">
+      <section id="scope" class="protocol-section card">
+        <span class="section-index">01</span>
+        <div>
+          <p class="eyebrow">Study scope</p>
+          <h2>A closed-set, three-disease benchmark</h2>
+          <p>The primary comparison trains on controlled PlantVillage images and tests separately on controlled and field-like data. The shared classes are <strong>rust</strong>, <strong>gray leaf spot</strong>, and syndrome-level <strong>leaf blight</strong>.</p>
+          <div class="scope-grid">
+            <div><span class="scope-dot controlled"></span><strong>Source domain</strong><p>PlantVillage · centered leaves, controlled backgrounds and lighting.</p></div>
+            <div><span class="scope-dot field"></span><strong>Target domain</strong><p>Cropped-PlantDoc · variable context, lighting, framing, and label quality.</p></div>
+          </div>
+          <aside class="caution"><strong>Do not infer an operational diagnosis.</strong> Healthy and unknown classes are absent from the primary field benchmark. The classifier cannot be described as a complete field diagnostic system.</aside>
+        </div>
+      </section>
+
+      <section id="decision" class="protocol-section card">
+        <span class="section-index">02</span>
+        <div>
+          <p class="eyebrow">Per-image review</p>
+          <h2>Separate technical usability from pathology</h2>
+          <p>Judge image quality first, then disease evidence. A clear photograph can still have an uncertain label; a likely diagnosis can still be unusable because the crop is too small or the image is a diagram.</p>
+          <ol class="decision-flow">
+            <li><span>1</span><div><strong>Image quality</strong><p>Is maize tissue visible at sufficient resolution? Note blur, occlusion, severe compression, non-photographic material, or irrelevant content.</p></div></li>
+            <li><span>2</span><div><strong>Disease label</strong><p>Confirm, relabel, mark uncertain, or exclude based on visible evidence—not filenames, directories, or the proposed class.</p></div></li>
+            <li><span>3</span><div><strong>Dataset decision</strong><p>Explicitly include or exclude. Uncertain disease evidence and non-photos must be excluded from model data but retained in the audit trail.</p></div></li>
+            <li><span>4</span><div><strong>Rationale</strong><p>Use notes for ambiguity, mixed symptoms, image defects, and exclusions. The reasoning is part of the research evidence.</p></div></li>
+          </ol>
+        </div>
+      </section>
+
+      <section id="morphology" class="protocol-section card">
+        <span class="section-index">03</span>
+        <div>
+          <p class="eyebrow">Diagnostic orientation</p>
+          <h2>Use morphology as evidence, not as an automatic rule</h2>
+          <p class="orientation-note">These cues orient review; regional symptom expression, disease stage, co-infection, and image quality may alter appearance. If the evidence is insufficient, choose <strong>uncertain</strong>.</p>
+          <div class="morphology-grid">
+            <article><span class="disease-swatch rust"></span><div><h3>Common rust</h3><p>Numerous small, raised, cinnamon-to-brown pustules, often on both leaf surfaces; pustules may elongate as disease develops.</p></div></article>
+            <article><span class="disease-swatch gls"></span><div><h3>Gray leaf spot</h3><p>Rectangular, vein-limited lesions that become gray or tan and often align parallel to leaf veins.</p></div></article>
+            <article><span class="disease-swatch blight"></span><div><h3>Leaf blight syndrome</h3><p>Longer tan-to-gray necrotic lesions may be cigar-shaped, but the PlantDoc source label may contain heterogeneous blight-like material.</p></div></article>
+          </div>
+          <aside class="caution danger"><strong>Open mapping question.</strong> Do not silently equate PlantDoc “Corn leaf blight” with Northern Leaf Blight. The shared label remains syndrome-level until an appropriate plant-pathology authority confirms a narrower mapping.</aside>
+        </div>
+      </section>
+
+      <section id="conflicts" class="protocol-section card">
+        <span class="section-index">04</span>
+        <div>
+          <p class="eyebrow">Duplicate evidence</p>
+          <h2>Conflicts block freezing; hash matches do not decide labels</h2>
+          <p>Exact SHA-256 matches and low-distance perceptual hashes identify candidates for review. They do not justify silent removal. Compare both images, decide whether they represent the same underlying evidence, and record which record—if any—should be retained.</p>
+          <div class="rule-table">
+            <div><span>Same image · same label</span><p>Retain one representative record and preserve the reason for excluding its duplicate.</p></div>
+            <div><span>Same image · different label</span><p>Escalate the pathology label. Do not select a label based on folder name or majority count.</p></div>
+            <div><span>Visually similar · distinct evidence</span><p>Mark as not duplicate and retain both if each has defensible ground truth.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="freeze" class="protocol-section card">
+        <span class="section-index">05</span>
+        <div>
+          <p class="eyebrow">Handoff</p>
+          <h2>Export, apply, validate—then freeze explicitly</h2>
+          <div class="freeze-flow" aria-label="Review handoff sequence">
+            <div><strong>Review</strong><span>Browser session</span></div><b>→</b><div><strong>Export</strong><span>Traceable CSV</span></div><b>→</b><div><strong>Apply</strong><span>New manifest</span></div><b>→</b><div><strong>Validate</strong><span>All gates pass</span></div><b>→</b><div><strong>Freeze</strong><span>Explicit approval</span></div>
+          </div>
+          <pre><code>cp ~/Downloads/plantdoc_review_queue_YYYY-MM-DD.csv \
+  data/manifests/plantdoc_review_queue.csv
+maize-edge apply-reviews
+maize-edge split --manifest data/manifests/reviewed_inventory.csv --draft
+maize-edge validate --manifest data/manifests/reviewed_inventory.csv \
+  --split-dir data/splits/draft</code></pre>
+          <p class="freeze-note">Only after validation passes should the researcher run <code>maize-edge freeze-splits --confirm</code>. Once the final target manifest informs model results, it must not be silently regenerated.</p>
+        </div>
+      </section>
+    </article>
+
+    <aside class="protocol-sidebar">
+      <section class="card sticky-card">
+        <div class="checklist-heading"><h3>Reviewer checklist</h3><span id="checklist-progress">0 / 5</span></div>
+        <p class="checklist-hint">Acknowledge each guardrail before entering the adjudication queue.</p>
+        <wa-checkbox data-protocol-check="scope">I understand the three-class scope.</wa-checkbox>
+        <wa-checkbox data-protocol-check="visual">I will judge images, not filenames.</wa-checkbox>
+        <wa-checkbox data-protocol-check="uncertain">I will exclude uncertain ground truth.</wa-checkbox>
+        <wa-checkbox data-protocol-check="rationale">I will record reasons for exclusions.</wa-checkbox>
+        <wa-checkbox data-protocol-check="export">I understand decisions are exported, not applied automatically.</wa-checkbox>
+        <wa-button id="begin-review" appearance="accent" variant="brand" href="/review" disabled>Begin image review<ArrowRight size={14} /></wa-button>
+        <p class="checklist-state" id="checklist-state" role="status">Complete all five acknowledgements to continue.</p>
+        <hr />
+        <wa-details summary="Source documents">
+          <a class="document-link" href="/api/document/protocol" target="_blank"><span>PDF</span><div>Research protocol<small>Primary study specification</small></div>↗</a>
+          <a class="document-link" href="/api/document/roadmap" target="_blank"><span>PDF</span><div>Research roadmap<small>Milestones and sequencing</small></div>↗</a>
+        </wa-details>
+      </section>
+    </aside>
+  </div>
+  <script src="../scripts/protocol.ts"></script>
+</AppLayout>
+
+<style>
+  .heading-actions { display: flex; gap: 9px; }
+  .protocol-hero { display: grid; grid-template-columns: 1fr 260px; overflow: hidden; color: white; background: linear-gradient(125deg, #153b2b, #285942); border-radius: var(--radius-lg); box-shadow: var(--shadow-md); }.protocol-hero > div { padding: 35px 40px; }.protocol-kicker { margin: 0 0 10px; color: var(--maize); font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .14em; }.protocol-hero blockquote { max-width: 750px; margin: 0; font: 600 24px/1.35 'Fraunces Variable', serif; }.protocol-hero aside { display: flex; flex-direction: column; justify-content: center; padding: 28px; background: rgb(7 31 21 / 23%); border-left: 1px solid rgb(255 255 255 / 12%); }.protocol-hero aside span { color: #a8c1b3; font-size: 8px; text-transform: uppercase; letter-spacing: .1em; }.protocol-hero aside strong { margin: 7px 0; color: #f1c76e; font-size: 13px; text-transform: capitalize; }.protocol-hero aside p { margin: 0; color: #bad0c3; font-size: 9px; }
+  .protocol-nav { position: sticky; top: 0; z-index: 10; display: flex; justify-content: center; gap: 5px; margin: 14px 0 20px; padding: 8px; }.protocol-nav a { padding: 9px 13px; color: var(--muted); border-radius: 7px; text-decoration: none; font-size: 8px; font-weight: 700; }.protocol-nav a:hover { color: var(--forest); background: #edf1e9; }
+  .protocol-layout { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 18px; align-items: start; }.protocol-content { display: grid; min-width: 0; gap: 14px; }.protocol-section { display: grid; grid-template-columns: 48px minmax(0, 1fr); padding: 29px 32px 29px 24px; scroll-margin-top: 75px; }.protocol-section > div { min-width: 0; }.section-index { color: #c1aa6d; font: 700 13px 'Fraunces Variable', serif; }.protocol-section h2 { margin: 0 0 13px; color: var(--forest); font: 700 23px/1.2 'Fraunces Variable', serif; }.protocol-section > div > p:not(.eyebrow, .orientation-note, .freeze-note) { margin: 0 0 18px; color: #5d6a62; font-size: 11px; line-height: 1.7; }
+  .scope-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }.scope-grid > div { position: relative; padding: 15px 15px 14px 31px; background: #f7f7f1; border: 1px solid var(--line); border-radius: 9px; }.scope-grid strong { color: var(--forest); font-size: 10px; }.scope-grid p { margin: 4px 0 0; color: var(--muted); font-size: 8px; line-height: 1.5; }.scope-dot { position: absolute; left: 15px; top: 18px; width: 7px; height: 7px; border-radius: 50%; }.scope-dot.controlled { background: var(--forest); }.scope-dot.field { background: var(--maize); }
+  .caution { margin-top: 13px; padding: 12px 14px; color: #665933; background: #fbf3d9; border-left: 3px solid var(--maize); border-radius: 0 8px 8px 0; font-size: 9px; line-height: 1.6; }.caution.danger { color: #743d35; background: var(--danger-soft); border-color: var(--danger); }
+  .decision-flow { display: grid; gap: 0; margin: 6px 0 0; padding: 0; list-style: none; }.decision-flow li { position: relative; display: grid; grid-template-columns: 31px 1fr; gap: 13px; padding: 0 0 17px; }.decision-flow li:not(:last-child)::before { content: ''; position: absolute; left: 14px; top: 29px; bottom: 2px; width: 1px; background: #d6ddd5; }.decision-flow li > span { z-index: 1; display: grid; place-items: center; width: 29px; height: 29px; color: var(--forest); background: #e7eee4; border-radius: 50%; font-size: 9px; font-weight: 700; }.decision-flow strong { color: var(--forest); font-size: 10px; }.decision-flow p { margin: 4px 0 0; color: var(--muted); font-size: 9px; line-height: 1.55; }
+  .orientation-note { margin: 0 0 15px; color: var(--muted); font-size: 10px; line-height: 1.6; }.morphology-grid { display: grid; gap: 7px; }.morphology-grid article { display: grid; grid-template-columns: 8px 1fr; gap: 12px; padding: 13px 14px; background: #f8f8f3; border: 1px solid var(--line); border-radius: 8px; }.disease-swatch { width: 8px; height: 100%; min-height: 42px; border-radius: 5px; }.disease-swatch.rust { background: #a86542; }.disease-swatch.gls { background: #72877a; }.disease-swatch.blight { background: #b69b4f; }.morphology-grid h3 { margin: 0; color: var(--forest); font-size: 10px; }.morphology-grid p { margin: 4px 0 0; color: var(--muted); font-size: 8px; line-height: 1.55; }
+  .rule-table { border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }.rule-table > div { display: grid; grid-template-columns: 180px 1fr; padding: 13px 15px; background: #fafaf6; }.rule-table > div + div { border-top: 1px solid var(--line); }.rule-table span { color: var(--forest); font-size: 9px; font-weight: 700; }.rule-table p { margin: 0; color: var(--muted); font-size: 8px; line-height: 1.5; }
+  .freeze-flow { display: flex; max-width: 100%; align-items: center; gap: 7px; padding: 14px; overflow-x: auto; background: #eff2eb; border-radius: 9px; }.freeze-flow div { flex: 1 0 82px; text-align: center; }.freeze-flow strong, .freeze-flow span { display: block; }.freeze-flow strong { color: var(--forest); font-size: 9px; }.freeze-flow span { margin-top: 3px; color: var(--muted); font-size: 7px; }.freeze-flow b { color: #8c998f; font-size: 10px; }.protocol-section pre { max-width: 100%; overflow-x: auto; margin: 13px 0; padding: 15px; color: #dce8e0; background: #17372a; border-radius: 9px; font-size: 8px; line-height: 1.6; }.freeze-note { margin: 0; color: var(--muted); font-size: 9px; line-height: 1.6; }
+  .protocol-sidebar { position: relative; }.sticky-card { position: sticky; top: 65px; padding: 20px; }.checklist-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }.sticky-card h3 { margin: 0; color: var(--forest); font: 700 17px 'Fraunces Variable', serif; }.checklist-heading span { padding: 4px 7px; color: var(--forest); background: var(--maize-soft); border-radius: 20px; font-size: 8px; font-weight: 750; }.sticky-card .checklist-hint { margin: 6px 0 11px; color: var(--muted); font-size: 8px; line-height: 1.45; }.sticky-card > wa-checkbox { display: block; padding: 7px 0; color: #536158; font-size: 9px; line-height: 1.4; }.sticky-card > wa-button { width: 100%; margin-top: 13px; }.sticky-card .checklist-state { margin: 7px 0 0; color: var(--muted); font-size: 7px; line-height: 1.4; text-align: center; }.sticky-card .checklist-state.complete { color: var(--leaf); font-weight: 700; }.sticky-card hr { margin: 18px 0 12px; border: 0; border-top: 1px solid var(--line); }.sticky-card wa-details { font-size: 9px; }.document-link { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 9px; padding: 9px 0; color: var(--forest); text-decoration: none; font-size: 9px; }.document-link > span { padding: 4px; color: #8b3e35; background: var(--danger-soft); border-radius: 4px; font-size: 7px; font-weight: 700; }.document-link div { font-weight: 700; }.document-link small { display: block; margin-top: 2px; color: var(--muted); font-size: 7px; font-weight: 400; }
+  @media (max-width: 1024px) { .protocol-nav { top: 60px; justify-content: flex-start; overflow-x: auto; } }
+  @media (max-width: 900px) { .protocol-layout { grid-template-columns: 1fr; }.protocol-sidebar { grid-row: 1; }.sticky-card { position: static; }.sticky-card > wa-checkbox { display: inline-block; width: 49%; padding-right: 10px; }.sticky-card > wa-button { width: auto; }.protocol-hero { grid-template-columns: 1fr; }.protocol-hero aside { border-left: 0; border-top: 1px solid rgb(255 255 255 / 12%); } }
+  @media (max-width: 600px) { .heading-actions { width: 100%; }.heading-actions wa-button { flex: 1; }.protocol-hero > div { padding: 27px 24px; }.protocol-hero blockquote { font-size: 20px; }.protocol-section { grid-template-columns: 1fr; padding: 22px 18px; }.section-index { margin-bottom: 10px; }.scope-grid { grid-template-columns: 1fr; }.rule-table > div { grid-template-columns: 1fr; gap: 5px; }.sticky-card > wa-checkbox { width: 100%; }.sticky-card > wa-button { width: 100%; } }
+  @container content (max-width: 900px) { .protocol-layout { grid-template-columns: 1fr; }.protocol-sidebar { grid-row: 1; }.sticky-card { position: static; }.sticky-card > wa-checkbox { display: inline-block; width: 49%; padding-right: 10px; }.sticky-card > wa-button { width: auto; }.protocol-hero { grid-template-columns: 1fr; }.protocol-hero aside { border-left: 0; border-top: 1px solid rgb(255 255 255 / 12%); } }
+  @container content (max-width: 580px) { .protocol-hero > div { padding: 27px 22px; }.protocol-hero blockquote { font-size: 20px; }.protocol-section { grid-template-columns: minmax(0, 1fr); padding: 22px 18px; }.section-index { margin-bottom: 10px; }.scope-grid { grid-template-columns: 1fr; }.rule-table > div { grid-template-columns: 1fr; gap: 5px; }.freeze-flow { display: grid; grid-template-columns: minmax(0, 1fr); overflow: visible; }.freeze-flow div { width: 100%; padding: 6px; }.freeze-flow b { transform: rotate(90deg); }.sticky-card > wa-checkbox, .sticky-card > wa-button { width: 100%; } }
+</style>

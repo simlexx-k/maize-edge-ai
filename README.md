@@ -70,3 +70,26 @@ python -m pip install -e . --no-deps
 
 Original image datasets are excluded from Git. Only acquisition code, checksums, provenance,
 manifests, exclusions, and permitted derived summaries belong in the repository.
+
+## Agronomist reviewer app
+
+The local Astro application in [`reviewer/`](reviewer/) turns the audit manifests into an expert
+review workspace. It provides:
+
+- focused review of all 376 PlantDoc crops using the exact `apply-reviews` decision vocabulary;
+- side-by-side adjudication of all 18 exact and perceptual duplicate candidates;
+- filterable inspection of the complete 4,228-image audited inventory;
+- protocol and freeze-gate guidance inside the review workflow;
+- browser-local autosave, CSV import, and schema-compatible CSV export.
+
+Raw images are read from `data/raw/` through validated local endpoints. They are not copied into the
+app or included in its Git history.
+
+```bash
+cd reviewer
+npm install
+npm run dev
+```
+
+Open `http://localhost:4321`. See [`reviewer/README.md`](reviewer/README.md) for reviewer handoff,
+production-build, and CSV application instructions.

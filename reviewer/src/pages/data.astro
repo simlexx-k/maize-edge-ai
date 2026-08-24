@@ -1,0 +1,124 @@
+---
+import { Download, ExternalLink, LayoutGrid, List, RotateCcw, ZoomIn } from '@lucide/astro';
+
+import AppLayout from '../layouts/AppLayout.astro';
+import { getDatasetSummary } from '../lib/data';
+
+const summary = getDatasetSummary();
+---
+
+<AppLayout
+  title="Data explorer"
+  eyebrow="Full audited inventory · 4,228 images"
+  description="Browse both source domains, inspect technical metadata, and trace every visible image back to its immutable audit record."
+  wide
+>
+  <div slot="actions" class="heading-actions">
+    <wa-button id="export-filtered" size="small" appearance="outlined" type="button"><Download size={15} />Export filtered metadata</wa-button>
+  </div>
+
+  <section class="explorer-summary card">
+    <div><span>Audited inventory</span><strong>{summary.total_images.toLocaleString()}</strong></div>
+    <div><span>Controlled domain</span><strong>3,852</strong></div>
+    <div><span>Field-like domain</span><strong>376</strong></div>
+    <div><span>Unreadable</span><strong>{summary.unreadable_images}</strong></div>
+    <p><span class="read-only-dot"></span>Read-only view of <code>audited_inventory.csv</code></p>
+  </section>
+
+  <section class="explorer-toolbar card" aria-label="Inventory filters">
+    <div class="control-field search"><wa-input id="data-search" size="small" appearance="filled-outlined" type="search" label="Search inventory" placeholder="Filename, image ID, source label…" with-clear></wa-input></div>
+    <div class="control-field"><wa-select id="data-dataset" size="small" appearance="filled-outlined" label="Dataset" value="all"><wa-option value="all">Both datasets</wa-option><wa-option value="plantvillage">PlantVillage</wa-option><wa-option value="plantdoc">Cropped-PlantDoc</wa-option></wa-select></div>
+    <div class="control-field"><wa-select id="data-label" size="small" appearance="filled-outlined" label="Normalized label" value="all"><wa-option value="all">All labels</wa-option><wa-option value="rust">Rust</wa-option><wa-option value="gray_leaf_spot">Gray leaf spot</wa-option><wa-option value="leaf_blight">Leaf blight</wa-option><wa-option value="healthy">Healthy</wa-option></wa-select></div>
+    <div class="control-field"><wa-select id="data-duplicates" size="small" appearance="filled-outlined" label="Duplicate signal" value="all"><wa-option value="all">Any status</wa-option><wa-option value="flagged">Flagged candidates</wa-option><wa-option value="clean">No candidate</wa-option></wa-select></div>
+    <wa-button appearance="outlined" id="reset-data-filters" type="button"><RotateCcw size={14} />Reset</wa-button>
+  </section>
+
+  <section class="results-header">
+    <div><strong id="result-count">Loading inventory…</strong><span id="result-context">Preparing audited records</span></div>
+    <div class="view-actions">
+      <wa-select id="page-size" size="small" appearance="filled-outlined" label="Cards per page" value="24"><wa-option value="24">24</wa-option><wa-option value="48">48</wa-option><wa-option value="96">96</wa-option></wa-select>
+    </div>
+  </section>
+
+  <div class="inventory-loading" id="inventory-loading"><span></span><strong>Reading audited manifest</strong><small>4,228 traceable records</small></div>
+  <wa-tab-group id="inventory-views" class="inventory-views" active="specimens">
+    <wa-tab slot="nav" panel="specimens" active><LayoutGrid size={15} />Specimen cards</wa-tab>
+    <wa-tab slot="nav" panel="records"><List size={15} />Evidence table</wa-tab>
+    <wa-tab-panel name="specimens" active>
+      <section class="inventory-grid" id="inventory-results" aria-live="polite"></section>
+      <nav class="pagination" id="pagination" aria-label="Inventory pages"></nav>
+    </wa-tab-panel>
+    <wa-tab-panel name="records">
+      <div class="table-guidance"><div><strong>Audited evidence records</strong><span>Sort any column; use the header fields for table-specific filtering.</span></div><span class="table-row-count" id="table-row-count">0 rows</span></div>
+      <div class="inventory-table" id="inventory-table" aria-label="Audited image inventory"></div>
+    </wa-tab-panel>
+  </wa-tab-group>
+
+  <dialog class="image-dialog" id="image-dialog">
+    <button class="dialog-close" id="dialog-close" aria-label="Close image details">×</button>
+    <div class="dialog-image"><img id="dialog-image" alt="Selected dataset image" /></div>
+    <aside class="dialog-details">
+      <p class="eyebrow">Audit record</p>
+      <h2 id="dialog-title">Image details</h2>
+      <div class="dialog-badges"><span class="badge badge-info" id="dialog-dataset"></span><span class="badge" id="dialog-label"></span><span class="badge badge-danger" id="dialog-duplicate" hidden>Duplicate signal</span></div>
+      <dl id="dialog-metadata"></dl>
+      <div class="dialog-actions"><wa-button appearance="outlined" id="dialog-zoom" type="button"><ZoomIn size={14} />Inspect & zoom</wa-button><wa-button appearance="accent" variant="brand" id="dialog-original" href="#" target="_blank"><ExternalLink size={14} />Original file</wa-button></div>
+    </aside>
+  </dialog>
+
+  <script src="../scripts/data-explorer.ts"></script>
+</AppLayout>
+
+<style>
+  .heading-actions { display: flex; gap: 9px; }
+  .explorer-summary { display: grid; grid-template-columns: repeat(4, .65fr) 1.3fr; align-items: center; margin-bottom: 14px; overflow: hidden; }.explorer-summary > div { padding: 17px 20px; border-right: 1px solid var(--line); }.explorer-summary span, .explorer-summary strong { display: block; }.explorer-summary > div span { color: var(--muted); font-size: 8px; text-transform: uppercase; letter-spacing: .07em; }.explorer-summary > div strong { margin-top: 4px; color: var(--forest); font: 700 23px 'Fraunces Variable', serif; }.explorer-summary p { display: flex; align-items: center; gap: 7px; justify-self: end; margin: 0 18px; color: var(--muted); font-size: 8px; }.explorer-summary code { color: var(--forest); }.read-only-dot { flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; background: var(--leaf); box-shadow: 0 0 0 4px #e4eee5; }
+  .explorer-toolbar { display: grid; grid-template-columns: 1.4fr repeat(3, .75fr) auto; align-items: end; gap: 10px; padding: 13px 15px; }.explorer-toolbar .control-field { min-width: 0; }
+  .results-header { display: flex; align-items: center; justify-content: space-between; gap: 15px; margin: 24px 1px 12px; }.results-header > div:first-child strong, .results-header > div:first-child span { display: block; }.results-header strong { color: var(--forest); font-size: 12px; }.results-header span { margin-top: 3px; color: var(--muted); font-size: 8px; }.view-actions { width: 150px; }
+  .inventory-loading { display: grid; justify-items: center; gap: 6px; padding: 80px; color: var(--muted); }.inventory-loading > span { width: 24px; height: 24px; border: 3px solid #cbd2cb; border-top-color: var(--leaf); border-radius: 50%; animation: spin .8s linear infinite; }.inventory-loading strong { color: var(--forest); font-size: 11px; }.inventory-loading small { font-size: 8px; }@keyframes spin { to { transform: rotate(360deg); } }
+  .inventory-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  :global(.inventory-card) { display: block; width: 100%; height: auto; min-width: 0; overflow: hidden; padding: 0; color: inherit; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 11px; box-shadow: var(--shadow-sm); cursor: pointer; transition: transform .16s ease, box-shadow .16s ease; }:global(.inventory-card:hover) { transform: translateY(-2px); box-shadow: var(--shadow-md); }:global(.inventory-image) { position: relative; display: block; width: 100%; height: 180px; overflow: hidden; background: #dce0d8; }:global(.inventory-image img) { display: block; width: 100%; height: 100%; object-fit: cover; }:global(.domain-tag) { position: absolute; left: 8px; top: 8px; padding: 4px 7px; color: white; background: rgb(22 56 41 / 82%); border-radius: 5px; font-size: 7px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; backdrop-filter: blur(4px); }:global(.duplicate-tag) { position: absolute; right: 8px; top: 8px; width: 19px; height: 19px; color: white; background: var(--danger); border-radius: 50%; text-align: center; font-size: 11px; font-weight: 700; line-height: 19px; }:global(.inventory-copy) { display: block; width: 100%; min-width: 0; padding: 12px; }:global(.inventory-copy h3) { overflow: hidden; margin: 0; color: var(--forest); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }:global(.inventory-copy > span) { display: block; margin: 4px 0 10px; color: var(--muted); font-size: 8px; }:global(.inventory-meta) { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 8px; }:global(.inventory-meta b) { color: #59665d; font-size: 8px; }:global(.inventory-meta small) { color: #8d968f; font-size: 7px; }
+  :global(.inventory-grid.table-mode) { display: block; overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }:global(.table-mode .inventory-card) { display: grid; grid-template-columns: 66px 1.4fr .7fr .7fr .7fr; align-items: center; width: 100%; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; box-shadow: none; }:global(.table-mode .inventory-card:hover) { transform: none; background: #f6f7f1; box-shadow: none; }:global(.table-mode .inventory-image) { height: 54px; margin: 6px; border-radius: 6px; overflow: hidden; }:global(.table-mode .domain-tag), :global(.table-mode .duplicate-tag) { display: none; }:global(.table-mode .inventory-copy) { display: contents; }:global(.table-mode .inventory-copy h3), :global(.table-mode .inventory-copy > span), :global(.table-mode .inventory-meta) { padding: 0 10px; }:global(.table-mode .inventory-copy > span) { margin: 0; }:global(.table-mode .inventory-meta) { display: contents; }
+  .pagination { display: flex; justify-content: center; gap: 5px; margin-top: 22px; }:global(.page-button) { min-width: 32px; height: 32px; padding: 0 8px; color: #5e6a62; background: var(--surface); border: 1px solid var(--line); border-radius: 7px; cursor: pointer; font-size: 9px; font-weight: 700; }:global(.page-button.active) { color: white; border-color: var(--forest); background: var(--forest); }:global(.page-button:disabled) { opacity: .4; }
+  .image-dialog { width: min(1000px, calc(100% - 30px)); max-height: min(760px, calc(100vh - 30px)); padding: 0; overflow: hidden; color: var(--ink); background: var(--surface); border: 0; border-radius: 16px; box-shadow: 0 25px 80px rgb(10 36 24 / 30%); }.image-dialog::backdrop { background: rgb(12 28 21 / 72%); backdrop-filter: blur(3px); }.dialog-close { position: absolute; right: 12px; top: 12px; z-index: 2; width: 34px; height: 34px; color: white; background: rgb(16 42 31 / 75%); border: 0; border-radius: 50%; cursor: pointer; font-size: 20px; }.image-dialog[open] { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(300px, .6fr); }.dialog-image { display: grid; place-items: center; min-height: 580px; background: #1c2d24; }.dialog-image img { width: 100%; height: 100%; max-height: 730px; object-fit: contain; }.dialog-details { padding: 36px 27px; overflow-y: auto; }.dialog-details h2 { margin: 0 0 12px; color: var(--forest); font: 700 23px 'Fraunces Variable', serif; }.dialog-badges { display: flex; flex-wrap: wrap; gap: 5px; }.dialog-details dl { margin: 24px 0; }.dialog-details dl > div { padding: 10px 0; border-bottom: 1px solid var(--line); }.dialog-details dt { color: var(--muted); font-size: 8px; text-transform: uppercase; letter-spacing: .06em; }.dialog-details dd { margin: 4px 0 0; color: #3e4d43; font-size: 9px; line-height: 1.45; overflow-wrap: anywhere; }.dialog-actions { display: flex; gap: 7px; }.dialog-actions .button { flex: 1; }
+  @media (max-width: 1100px) { .explorer-summary { grid-template-columns: repeat(4, 1fr); }.explorer-summary p { grid-column: 1 / -1; justify-self: start; margin: 13px 18px; }.inventory-grid { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 760px) { .explorer-toolbar { grid-template-columns: 1fr 1fr; }.explorer-toolbar .search { grid-column: 1 / -1; }.inventory-grid { grid-template-columns: 1fr 1fr; }.image-dialog[open] { display: block; overflow-y: auto; }.dialog-image { min-height: 320px; height: 50vh; }.explorer-summary { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 480px) { .inventory-grid { grid-template-columns: 1fr; }.explorer-toolbar { display: block; }.explorer-toolbar .field { margin-bottom: 9px; }.explorer-toolbar .button { width: 100%; }:global(.inventory-image) { height: 230px; }.view-actions .view-button { display: none; } }
+  .inventory-views { --indicator-color: var(--leaf); --track-color: var(--line); display: block; }
+  .inventory-views::part(nav) { position: sticky; top: 50px; z-index: 8; background: rgb(242 239 229 / 92%); backdrop-filter: blur(10px); }
+  .inventory-views::part(body) { padding-top: 16px; }
+  .inventory-views wa-tab { font-size: 10px; font-weight: 750; }
+  .inventory-views wa-tab svg { margin-right: 6px; vertical-align: -3px; }
+  .table-guidance { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 16px; background: #eef2e9; border: 1px solid var(--line); border-bottom: 0; border-radius: 10px 10px 0 0; }
+  .table-guidance strong, .table-guidance span { display: block; }
+  .table-guidance strong { color: var(--forest); font-size: 10px; }
+  .table-guidance span { margin-top: 3px; color: var(--muted); font-size: 8px; }
+  .table-guidance .table-row-count { flex: 0 0 auto; margin: 0; padding: 5px 8px; color: var(--forest); background: var(--surface); border: 1px solid var(--line); border-radius: 20px; font-size: 8px; font-weight: 750; }
+  .inventory-table { min-height: 540px; background: var(--surface); border-radius: 0 0 10px 10px; }
+  :global(.tabulator) { overflow: hidden; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 0 0 10px 10px; font-family: 'DM Sans Variable', sans-serif; font-size: 9px; }
+  :global(.tabulator .tabulator-header) { color: var(--forest); background: #f7f5ec; border-bottom: 1px solid var(--line-strong); font-weight: 750; }
+  :global(.tabulator .tabulator-header .tabulator-col) { background: #f7f5ec; border-right: 1px solid var(--line); }
+  :global(.tabulator .tabulator-header .tabulator-col.tabulator-sortable:hover) { background: #edf1e7; }
+  :global(.tabulator .tabulator-header-filter input), :global(.tabulator .tabulator-header-filter select) { width: 100%; height: 28px; padding: 0 7px; color: var(--ink); background: white; border: 1px solid #ccd2c7; border-radius: 5px; font-size: 8px; }
+  :global(.tabulator-row) { min-height: 54px; background: var(--surface); border-bottom: 1px solid #e5e5dc; }
+  :global(.tabulator-row.tabulator-row-even) { background: #fbfaf5; }
+  :global(.tabulator-row:hover) { background: #edf2e9; }
+  :global(.tabulator-row .tabulator-cell) { display: inline-flex; align-items: center; border-right: 1px solid #ecece4; }
+  :global(.table-thumb) { width: 42px; height: 38px; object-fit: cover; border-radius: 5px; background: #dce0d8; }
+  :global(.table-file) { overflow: hidden; color: #31443a; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+  :global(.table-label) { display: inline-flex; padding: 4px 7px; color: var(--forest); background: #e7eee2; border-radius: 20px; font-size: 8px; font-weight: 700; }
+  :global(.table-duplicate) { color: var(--danger); font-weight: 750; }
+  :global(.tabulator .tabulator-footer) { color: #56645b; background: #f6f4ea; border-top: 1px solid var(--line); }
+  :global(.tabulator .tabulator-footer .tabulator-page) { color: #4c5a51; background: white; border: 1px solid #cdd1c7; border-radius: 5px; font-size: 8px; }
+  :global(.tabulator .tabulator-footer .tabulator-page.active) { color: white; background: var(--forest); border-color: var(--forest); }
+  :global(.tabulator-responsive-collapse) { padding: 10px 14px; background: #f3f5ef; border-top: 1px solid var(--line); }
+  :global(.tabulator-responsive-collapse table) { width: 100%; }
+  :global(.tabulator-responsive-collapse td) { padding: 3px 8px 3px 0; font-size: 8px; }
+  .dialog-actions wa-button { flex: 1; }
+  @media (max-width: 1100px) { .explorer-toolbar { grid-template-columns: 1.3fr 1fr 1fr; }.explorer-toolbar wa-button { width: 100%; } }
+  @media (max-width: 1024px) { .inventory-views::part(nav) { top: 60px; } }
+  @media (max-width: 760px) { .table-guidance { align-items: flex-start; }.inventory-table { min-height: 480px; } }
+  @media (max-width: 480px) { .heading-actions, .heading-actions wa-button { width: 100%; }.results-header { align-items: flex-end; }.view-actions { width: 120px; }.explorer-toolbar .control-field, .explorer-toolbar wa-button { width: 100%; margin-bottom: 9px; }.table-guidance > div span { display: none; }.dialog-actions { display: grid; }.dialog-actions wa-button { width: 100%; } }
+  @container content (max-width: 1020px) { .explorer-summary { grid-template-columns: repeat(4, 1fr); }.explorer-summary p { grid-column: 1 / -1; justify-self: start; margin: 13px 18px; }.explorer-toolbar { grid-template-columns: 1.3fr 1fr 1fr; }.explorer-toolbar wa-button { width: 100%; }.inventory-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @container content (max-width: 720px) { .explorer-toolbar { grid-template-columns: 1fr 1fr; }.explorer-toolbar .search { grid-column: 1 / -1; }.inventory-grid { grid-template-columns: 1fr 1fr; }.image-dialog[open] { display: block; overflow-y: auto; }.dialog-image { min-height: 280px; height: 50dvh; }.explorer-summary { grid-template-columns: 1fr 1fr; }.table-guidance { align-items: flex-start; }.inventory-table { min-height: 460px; } }
+  @container content (max-width: 460px) { .results-header { align-items: flex-end; }.view-actions { width: 118px; }.inventory-grid { grid-template-columns: 1fr; }.explorer-toolbar { display: block; }.explorer-toolbar .control-field, .explorer-toolbar wa-button { width: 100%; margin-bottom: 9px; }:global(.inventory-image) { height: 220px; }.table-guidance > div span { display: none; }.dialog-details { padding: 28px 18px; }.dialog-actions { display: grid; }.dialog-actions wa-button { width: 100%; } }
+</style>

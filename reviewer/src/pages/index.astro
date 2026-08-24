@@ -1,0 +1,242 @@
+---
+import {
+  ArrowRight,
+  BookOpenText,
+  CopyCheck,
+  Database,
+  Images,
+  LockKeyhole,
+  Microscope,
+  ShieldCheck,
+} from '@lucide/astro';
+
+import AppLayout from '../layouts/AppLayout.astro';
+import {
+  getDatasetSummary,
+  getDuplicateCandidates,
+  getDuplicateSummary,
+  getReviewQueue,
+  getSplitSummary,
+} from '../lib/data';
+
+const dataset = getDatasetSummary();
+const duplicateSummary = getDuplicateSummary();
+const candidates = getDuplicateCandidates();
+const reviewQueue = getReviewQueue();
+const split = getSplitSummary();
+const plantVillage = dataset.class_counts.filter((row) => row.dataset === 'plantvillage');
+const plantDoc = dataset.class_counts.filter((row) => row.dataset === 'plantdoc');
+const pvTotal = plantVillage.reduce((total, row) => total + row.images, 0);
+const pdTotal = plantDoc.reduce((total, row) => total + row.images, 0);
+const crossLabelIds = candidates.filter((row) => row.cross_label === 'true').map((row) => row.candidate_id);
+const maxClass = Math.max(...dataset.class_counts.map((row) => row.images));
+const labelName = (label: string) => ({
+  gray_leaf_spot: 'Gray leaf spot',
+  leaf_blight: 'Leaf blight',
+  healthy: 'Healthy',
+  rust: 'Rust',
+}[label] ?? label);
+---
+
+<AppLayout
+  title="Review command centre"
+  eyebrow="Milestone 1 · Dataset audit"
+  description="A traceable workspace for agronomists to inspect field images, reconcile disease labels, and clear the evidence gates before the benchmark is frozen."
+>
+  <div slot="actions" class="heading-actions">
+    <wa-button size="small" appearance="outlined" href="/protocol"><BookOpenText size={15} />Read protocol</wa-button>
+    <wa-button size="small" appearance="accent" variant="brand" href="/review"><Microscope size={15} />Continue review<ArrowRight size={14} /></wa-button>
+  </div>
+
+  <section class="attention-banner" aria-labelledby="gate-heading">
+    <div class="attention-icon" aria-hidden="true"><LockKeyhole size={18} /></div>
+    <div>
+      <p class="banner-kicker">Confirmatory gate</p>
+      <h2 id="gate-heading">The dataset is audited, but not yet frozen.</h2>
+      <p>PlantDoc label reconciliation and image-level review must be completed before these splits can support reported model results.</p>
+    </div>
+    <span class="badge badge-warn"><span class="status-dot"></span>{split.status.replaceAll('_', ' ')}</span>
+  </section>
+
+  <section class="metrics-grid" aria-label="Dataset audit metrics">
+    <article class="metric-card card">
+      <div class="metric-top"><span>Total images</span><span class="metric-glyph"><Database size={14} /></span></div>
+      <strong>{dataset.total_images.toLocaleString()}</strong>
+      <p><b>{pvTotal.toLocaleString()}</b> controlled · <b>{pdTotal}</b> field-like</p>
+    </article>
+    <article class="metric-card card metric-review">
+      <div class="metric-top"><span>PlantDoc reviewed</span><span class="metric-glyph"><Images size={14} /></span></div>
+      <strong><span id="reviewed-count">0</span><small> / {reviewQueue.length}</small></strong>
+      <wa-progress-bar id="review-progress-bar" value="0" aria-label="PlantDoc review progress"></wa-progress-bar>
+    </article>
+    <article class="metric-card card">
+      <div class="metric-top"><span>Duplicate candidates</span><span class="metric-glyph"><CopyCheck size={14} /></span></div>
+      <strong>{duplicateSummary.duplicate_candidates}</strong>
+      <p><b class="danger-text">{duplicateSummary.cross_label_candidates} cross-label</b> · {duplicateSummary.exact_duplicate_groups} exact groups</p>
+    </article>
+    <article class="metric-card card">
+      <div class="metric-top"><span>Unreadable files</span><span class="metric-glyph"><ShieldCheck size={14} /></span></div>
+      <strong>{dataset.unreadable_images}</strong>
+      <p>All configured images decoded successfully</p>
+    </article>
+  </section>
+
+  <div class="dashboard-grid">
+    <section class="card distribution-card">
+      <header class="card-header">
+        <div><h2>Dataset composition</h2><p>Audited images by source and proposed normalized label</p></div>
+        <a class="text-link small-link" href="/data">Explore all data</a>
+      </header>
+      <div class="card-body distribution-body">
+        <div class="domain-column">
+          <div class="domain-heading">
+            <div><span class="domain-dot controlled"></span><strong>PlantVillage</strong></div>
+            <span>{pvTotal.toLocaleString()} · controlled</span>
+          </div>
+          <div class="bar-list">
+            {plantVillage.map((row) => (
+              <div class="bar-row">
+                <span>{labelName(row.normalized_label)}</span>
+                <div class="bar-track"><span class={`bar bar-${row.normalized_label}`} style={`--bar: ${(row.images / maxClass) * 100}%`}></span></div>
+                <strong>{row.images.toLocaleString()}</strong>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div class="domain-column field-domain">
+          <div class="domain-heading">
+            <div><span class="domain-dot field"></span><strong>Cropped-PlantDoc</strong></div>
+            <span>{pdTotal} · field-like</span>
+          </div>
+          <div class="bar-list">
+            {plantDoc.map((row) => (
+              <div class="bar-row">
+                <span>{labelName(row.normalized_label)}</span>
+                <div class="bar-track"><span class={`bar bar-${row.normalized_label}`} style={`--bar: ${(row.images / maxClass) * 100}%`}></span></div>
+                <strong>{row.images}</strong>
+              </div>
+            ))}
+          </div>
+          <p class="domain-note">Healthy is intentionally absent from the primary cross-domain benchmark until a defensible field source exists.</p>
+        </div>
+      </div>
+    </section>
+
+    <aside class="card review-card">
+      <header class="card-header"><div><h2>Reviewer session</h2><p>Progress is saved in this browser</p></div><span id="session-state" class="badge badge-neutral">Not started</span></header>
+      <div class="card-body">
+        <div class="review-ring-wrap">
+          <div class="review-ring" id="review-ring" style="--angle: 0deg"><span><strong id="review-percent">0%</strong><small>complete</small></span></div>
+        </div>
+        <dl class="session-stats">
+          <div><dt>Image decisions</dt><dd id="image-decisions">0</dd></div>
+          <div><dt>Duplicate decisions</dt><dd id="duplicate-decisions">0 / {candidates.length}</dd></div>
+          <div><dt>Cross-label cleared</dt><dd id="cross-label-decisions">0 / {crossLabelIds.length}</dd></div>
+        </dl>
+        <wa-button appearance="accent" variant="brand" class="full-button" href="/review">Open image review</wa-button>
+        <p class="local-note"><span>⌁</span> No review decision is written to the research manifests until you export and apply it.</p>
+      </div>
+    </aside>
+  </div>
+
+  <section class="section-heading">
+    <div><h2 class="section-title">Evidence gates</h2><p>Conditions that separate an exploratory draft from a defensible benchmark.</p></div>
+  </section>
+  <div class="gate-grid">
+    <a class="gate-card card" href="/review">
+      <span class="gate-number">01</span><div><h3>Image & label review</h3><p>Inspect all {reviewQueue.length} field-domain crops and record an explicit decision.</p></div><span class="gate-arrow"><ArrowRight size={15} /></span>
+    </a>
+    <a class="gate-card card" href="/duplicates">
+      <span class="gate-number">02</span><div><h3>Conflict resolution</h3><p>Resolve {duplicateSummary.cross_label_candidates} pairs where near-identical evidence carries different labels.</p></div><span class="gate-arrow"><ArrowRight size={15} /></span>
+    </a>
+    <a class="gate-card card" href="/protocol">
+      <span class="gate-number">03</span><div><h3>Disease mapping authority</h3><p>Decide whether “Corn leaf blight” supports a shared syndrome-level class.</p></div><span class="gate-arrow"><ArrowRight size={15} /></span>
+    </a>
+  </div>
+
+  <script is:inline define:vars={{ totalImages: reviewQueue.length, totalDuplicates: candidates.length, crossLabelIds }}>
+    const key = 'maize-evidence-review:v1';
+    let session = { imageDecisions: {}, duplicateDecisions: {} };
+    try { session = { ...session, ...JSON.parse(localStorage.getItem(key) || '{}') }; } catch {}
+    const completeImages = Object.values(session.imageDecisions || {}).filter((decision) =>
+      decision.image_quality_review && decision.image_quality_review !== 'pending' &&
+      decision.disease_label_review && decision.disease_label_review !== 'pending' &&
+      decision.usable_decision && decision.usable_decision !== 'pending'
+    ).length;
+    const duplicateCount = Object.keys(session.duplicateDecisions || {}).length;
+    const crossLabelCount = crossLabelIds.filter((id) => session.duplicateDecisions?.[id]?.review_status && session.duplicateDecisions[id].review_status !== 'pending').length;
+    const percentage = Math.round((completeImages / totalImages) * 100);
+    document.querySelector('#reviewed-count').textContent = String(completeImages);
+    document.querySelector('#image-decisions').textContent = String(completeImages);
+    document.querySelector('#duplicate-decisions').textContent = `${duplicateCount} / ${totalDuplicates}`;
+    document.querySelector('#cross-label-decisions').textContent = `${crossLabelCount} / ${crossLabelIds.length}`;
+    document.querySelector('#review-percent').textContent = `${percentage}%`;
+    document.querySelector('#review-progress-bar').setAttribute('value', String(percentage));
+    document.querySelector('#review-ring').style.setProperty('--angle', `${percentage * 3.6}deg`);
+    const state = document.querySelector('#session-state');
+    if (completeImages > 0) { state.textContent = 'In progress'; state.className = 'badge badge-info'; }
+    if (completeImages === totalImages) { state.textContent = 'Complete'; state.className = 'badge'; }
+  </script>
+</AppLayout>
+
+<style>
+  .heading-actions { display: flex; gap: 9px; flex-wrap: wrap; }
+  .attention-banner { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 18px; margin-bottom: 18px; padding: 18px 20px; color: #f9f5e9; background: linear-gradient(110deg, #193f2f, #24523d); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
+  .attention-icon { display: grid; place-items: center; width: 38px; height: 38px; color: #3e2c0e; background: var(--maize); border-radius: 50%; }
+  .banner-kicker { margin: 0 0 3px; color: #e1bd6b; font-size: 9px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+  .attention-banner h2 { margin: 0; font: 600 17px 'Fraunces Variable', serif; }
+  .attention-banner p:last-child { margin: 4px 0 0; color: #bdd0c4; font-size: 11px; line-height: 1.5; }
+  .metrics-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .metric-card { padding: 18px 19px; }
+  .metric-top { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 11px; font-weight: 600; }
+  .metric-card > strong { display: block; margin: 12px 0 6px; color: var(--forest); font: 700 31px/1 'Fraunces Variable', serif; }
+  .metric-card > strong small { font: 600 14px 'DM Sans Variable', sans-serif; color: #849087; }
+  .metric-card p { margin: 0; color: var(--muted); font-size: 10px; }
+  .metric-card p b { color: #394a40; }
+  .danger-text { color: var(--danger) !important; }
+  .metric-glyph { display: grid; place-items: center; width: 27px; height: 27px; color: var(--leaf); background: #e8efe4; border: 1px solid #dae5d7; border-radius: 8px; }
+  .metric-review wa-progress-bar { margin-top: 11px; --height: 5px; }
+  .dashboard-grid { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(280px, .72fr); gap: 16px; margin-top: 16px; }
+  .small-link { margin-top: 2px; font-size: 10px; }
+  .distribution-body { display: grid; grid-template-columns: 1fr 1fr; gap: 34px; }
+  .field-domain { padding-left: 32px; border-left: 1px solid var(--line); }
+  .domain-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 22px; }
+  .domain-heading > div { display: flex; align-items: center; gap: 8px; }
+  .domain-heading strong { font-size: 12px; }
+  .domain-heading > span { color: var(--muted); font-size: 9px; text-transform: uppercase; letter-spacing: .06em; }
+  .domain-dot { width: 8px; height: 8px; border-radius: 50%; }
+  .domain-dot.controlled { background: var(--forest); }
+  .domain-dot.field { background: var(--maize); }
+  .bar-list { display: grid; gap: 15px; }
+  .bar-row { display: grid; grid-template-columns: 90px 1fr 34px; align-items: center; gap: 10px; }
+  .bar-row > span { color: #4f5d54; font-size: 10px; }
+  .bar-row > strong { text-align: right; font-size: 10px; }
+  .bar-track { overflow: hidden; height: 7px; background: #eeeee7; border-radius: 10px; }
+  .bar { display: block; width: var(--bar); height: 100%; min-width: 4px; border-radius: inherit; background: var(--leaf); }
+  .bar-rust { background: #aa6643; }.bar-gray_leaf_spot { background: #70857a; }.bar-leaf_blight { background: #b6953c; }.bar-healthy { background: #4f8b5c; }
+  .domain-note { margin: 19px 0 0; padding: 10px 12px; color: #6e613d; background: #faf2d8; border-left: 3px solid var(--maize); border-radius: 0 7px 7px 0; font-size: 9px; line-height: 1.55; }
+  .review-ring-wrap { display: grid; place-items: center; padding: 4px 0 18px; }
+  .review-ring { display: grid; place-items: center; width: 118px; height: 118px; border-radius: 50%; background: conic-gradient(var(--leaf) var(--angle), #e5e8e1 0); position: relative; }
+  .review-ring::before { content: ''; position: absolute; inset: 9px; background: var(--surface); border-radius: inherit; }
+  .review-ring span { position: relative; text-align: center; }
+  .review-ring strong, .review-ring small { display: block; }
+  .review-ring strong { color: var(--forest); font: 700 26px 'Fraunces Variable', serif; }.review-ring small { color: var(--muted); font-size: 9px; }
+  .session-stats { margin: 0 0 17px; }
+  .session-stats div { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid #ecece5; }
+  .session-stats dt { color: var(--muted); font-size: 10px; }.session-stats dd { margin: 0; color: var(--forest); font-size: 10px; font-weight: 700; }
+  .full-button { width: 100%; }
+  .full-button::part(base) { width: 100%; }
+  .local-note { display: flex; gap: 7px; margin: 13px 0 0; color: #849087; font-size: 9px; line-height: 1.5; }
+  .gate-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .gate-card { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; padding: 19px; text-decoration: none; transition: transform .16s ease, box-shadow .16s ease; }
+  .gate-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+  .gate-number { color: #b99743; font: 700 14px 'Fraunces Variable', serif; }
+  .gate-card h3 { margin: 0 0 5px; color: var(--forest); font-size: 12px; }
+  .gate-card p { margin: 0; color: var(--muted); font-size: 9px; line-height: 1.5; }
+  .gate-arrow { color: var(--leaf); }
+  @media (max-width: 1100px) { .metrics-grid { grid-template-columns: 1fr 1fr; }.dashboard-grid { grid-template-columns: 1fr; }.review-card .card-body { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 18px 28px; }.review-ring-wrap { grid-row: span 3; }.gate-grid { grid-template-columns: 1fr; } }
+  @media (max-width: 620px) { .heading-actions { width: 100%; }.heading-actions wa-button { flex: 1; }.attention-banner { grid-template-columns: auto 1fr; }.attention-banner > .badge { grid-column: 2; }.metrics-grid { grid-template-columns: 1fr; }.distribution-body { grid-template-columns: 1fr; }.field-domain { padding: 24px 0 0; border: 0; border-top: 1px solid var(--line); }.review-card .card-body { display: block; }.bar-row { grid-template-columns: 82px 1fr 30px; } }
+  @container content (max-width: 980px) { .metrics-grid { grid-template-columns: 1fr 1fr; }.dashboard-grid { grid-template-columns: 1fr; }.review-card .card-body { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 18px 28px; }.review-ring-wrap { grid-row: span 3; }.gate-grid { grid-template-columns: 1fr; } }
+  @container content (max-width: 600px) { .attention-banner { grid-template-columns: auto 1fr; }.attention-banner > .badge { grid-column: 2; }.metrics-grid, .distribution-body { grid-template-columns: 1fr; }.field-domain { padding: 24px 0 0; border: 0; border-top: 1px solid var(--line); }.review-card .card-body { display: block; }.bar-row { grid-template-columns: 82px minmax(0, 1fr) 30px; } }
+  @container content (max-width: 420px) { .attention-banner { grid-template-columns: 1fr; padding: 16px; }.attention-banner > .badge { grid-column: 1; justify-self: start; }.attention-icon { display: none; }.domain-heading { align-items: flex-start; flex-direction: column; }.metric-card { padding: 16px; }.gate-card { grid-template-columns: auto minmax(0, 1fr); }.gate-arrow { display: none; } }
+</style>
