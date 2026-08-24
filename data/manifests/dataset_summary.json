@@ -1,0 +1,43 @@
+{
+  "class_counts": [
+    {
+      "dataset": "plantdoc",
+      "images": 68,
+      "normalized_label": "gray_leaf_spot"
+    },
+    {
+      "dataset": "plantdoc",
+      "images": 192,
+      "normalized_label": "leaf_blight"
+    },
+    {
+      "dataset": "plantdoc",
+      "images": 116,
+      "normalized_label": "rust"
+    },
+    {
+      "dataset": "plantvillage",
+      "images": 513,
+      "normalized_label": "gray_leaf_spot"
+    },
+    {
+      "dataset": "plantvillage",
+      "images": 1162,
+      "normalized_label": "healthy"
+    },
+    {
+      "dataset": "plantvillage",
+      "images": 985,
+      "normalized_label": "leaf_blight"
+    },
+    {
+      "dataset": "plantvillage",
+      "images": 1192,
+      "normalized_label": "rust"
+    }
+  ],
+  "schema_version": "1.0",
+  "total_images": 4228,
+  "unreadable_images": 0,
+  "unresolved_group_images": 0
+}

@@ -1,0 +1,8 @@
+dataset,normalized_label,images,width_min,width_median,width_max,height_min,height_median,height_max
+plantdoc,gray_leaf_spot,68,200,515.5,5184,191,393.5,3456
+plantdoc,leaf_blight,192,188,640.5,4608,185,512.0,5184
+plantdoc,rust,116,185,759.5,4032,200,604.0,4272
+plantvillage,gray_leaf_spot,513,256,256,256,256,256,256
+plantvillage,healthy,1162,256,256.0,256,256,256.0,256
+plantvillage,leaf_blight,985,256,256,256,256,256,256
+plantvillage,rust,1192,256,256.0,256,256,256.0,256

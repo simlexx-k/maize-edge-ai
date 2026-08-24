@@ -1,0 +1,28 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Original datasets and generated working data are never committed.
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+
+# Model artifacts and raw experiment output can be large.
+experiments/runs/*
+!experiments/runs/.gitkeep
+results/raw/*
+!results/raw/.gitkeep
+*.pt
+*.pth
+*.onnx
+
+# Local/editor state.
+.DS_Store
+.idea/
+.vscode/

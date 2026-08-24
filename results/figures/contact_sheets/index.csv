@@ -1,0 +1,8 @@
+dataset,normalized_label,available,shown,sheet_path
+plantdoc,gray_leaf_spot,68,68,results/figures/contact_sheets/plantdoc__gray_leaf_spot.jpg
+plantdoc,leaf_blight,192,192,results/figures/contact_sheets/plantdoc__leaf_blight.jpg
+plantdoc,rust,116,116,results/figures/contact_sheets/plantdoc__rust.jpg
+plantvillage,gray_leaf_spot,513,100,results/figures/contact_sheets/plantvillage__gray_leaf_spot.jpg
+plantvillage,healthy,1162,100,results/figures/contact_sheets/plantvillage__healthy.jpg
+plantvillage,leaf_blight,985,100,results/figures/contact_sheets/plantvillage__leaf_blight.jpg
+plantvillage,rust,1192,100,results/figures/contact_sheets/plantvillage__rust.jpg

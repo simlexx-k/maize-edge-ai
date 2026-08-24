@@ -1,0 +1,12 @@
+{
+  "cross_dataset_candidates": 0,
+  "cross_label_candidates": 4,
+  "duplicate_candidates": 18,
+  "exact_duplicate_groups": 3,
+  "exact_duplicate_pairs_after_first_member": 3,
+  "images": 4228,
+  "near_duplicate_candidates": 15,
+  "near_duplicate_groups": 18,
+  "near_hamming_threshold": 4,
+  "near_hash": "dhash64"
+}

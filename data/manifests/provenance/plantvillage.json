@@ -1,0 +1,9 @@
+{
+  "dataset": "plantvillage",
+  "git_branch": "master",
+  "git_revision": "7f7ecc7e1eaca78107e3affe7cb5abd9427e139a",
+  "local_path": "data/raw/plantvillage",
+  "recorded_at_utc": "2026-08-23T20:43:59.784499+00:00",
+  "source_url": "https://github.com/spMohanty/PlantVillage-Dataset.git",
+  "working_tree_dirty": "false"
+}

@@ -1,0 +1,8 @@
+dataset,domain,raw_label,normalized_label,mapping_status
+plantvillage,controlled,Corn_(maize)___Common_rust_,rust,accepted
+plantvillage,controlled,Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot,gray_leaf_spot,accepted
+plantvillage,controlled,Corn_(maize)___Northern_Leaf_Blight,leaf_blight,accepted_for_shared_syndrome_benchmark
+plantvillage,controlled,Corn_(maize)___healthy,healthy,accepted
+plantdoc,field_like,Corn rust leaf,rust,accepted
+plantdoc,field_like,Corn Gray leaf spot,gray_leaf_spot,accepted
+plantdoc,field_like,Corn leaf blight,leaf_blight,pending_expert_reconciliation

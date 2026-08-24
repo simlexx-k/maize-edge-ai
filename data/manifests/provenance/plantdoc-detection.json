@@ -1,0 +1,9 @@
+{
+  "dataset": "plantdoc-detection",
+  "git_branch": "master",
+  "git_revision": "4730a233a555b30ee98e0879c63ad25d82407455",
+  "local_path": "data/raw/plantdoc-detection",
+  "recorded_at_utc": "2026-08-23T21:04:15.070328+00:00",
+  "source_url": "https://github.com/pratikkayal/PlantDoc-Object-Detection-Dataset.git",
+  "working_tree_dirty": "false"
+}

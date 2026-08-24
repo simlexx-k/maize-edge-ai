@@ -1,0 +1,10 @@
+{
+  "excluded": 0,
+  "images": 4228,
+  "included": 0,
+  "output_manifest": "data/manifests/reviewed_inventory.csv",
+  "pending_mapping_images": 192,
+  "relabelled": 0,
+  "remaining_unreviewed_plantdoc": 376,
+  "reviewed_decisions_applied": 0
+}

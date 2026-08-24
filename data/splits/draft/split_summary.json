@@ -1,0 +1,115 @@
+{
+  "blockers": [
+    "pending_label_mapping",
+    "unreviewed_plantdoc_images"
+  ],
+  "counts": [
+    {
+      "images": 31,
+      "normalized_label": "gray_leaf_spot",
+      "split": "pd_adaptation_train"
+    },
+    {
+      "images": 86,
+      "normalized_label": "leaf_blight",
+      "split": "pd_adaptation_train"
+    },
+    {
+      "images": 52,
+      "normalized_label": "rust",
+      "split": "pd_adaptation_train"
+    },
+    {
+      "images": 10,
+      "normalized_label": "gray_leaf_spot",
+      "split": "pd_adaptation_val"
+    },
+    {
+      "images": 29,
+      "normalized_label": "leaf_blight",
+      "split": "pd_adaptation_val"
+    },
+    {
+      "images": 17,
+      "normalized_label": "rust",
+      "split": "pd_adaptation_val"
+    },
+    {
+      "images": 17,
+      "normalized_label": "gray_leaf_spot",
+      "split": "pd_final_test"
+    },
+    {
+      "images": 48,
+      "normalized_label": "leaf_blight",
+      "split": "pd_final_test"
+    },
+    {
+      "images": 29,
+      "normalized_label": "rust",
+      "split": "pd_final_test"
+    },
+    {
+      "images": 10,
+      "normalized_label": "gray_leaf_spot",
+      "split": "pd_pilot"
+    },
+    {
+      "images": 29,
+      "normalized_label": "leaf_blight",
+      "split": "pd_pilot"
+    },
+    {
+      "images": 18,
+      "normalized_label": "rust",
+      "split": "pd_pilot"
+    },
+    {
+      "images": 77,
+      "normalized_label": "gray_leaf_spot",
+      "split": "pv_test"
+    },
+    {
+      "images": 148,
+      "normalized_label": "leaf_blight",
+      "split": "pv_test"
+    },
+    {
+      "images": 179,
+      "normalized_label": "rust",
+      "split": "pv_test"
+    },
+    {
+      "images": 359,
+      "normalized_label": "gray_leaf_spot",
+      "split": "pv_train"
+    },
+    {
+      "images": 689,
+      "normalized_label": "leaf_blight",
+      "split": "pv_train"
+    },
+    {
+      "images": 834,
+      "normalized_label": "rust",
+      "split": "pv_train"
+    },
+    {
+      "images": 77,
+      "normalized_label": "gray_leaf_spot",
+      "split": "pv_val"
+    },
+    {
+      "images": 148,
+      "normalized_label": "leaf_blight",
+      "split": "pv_val"
+    },
+    {
+      "images": 179,
+      "normalized_label": "rust",
+      "split": "pv_val"
+    }
+  ],
+  "seed": 20260823,
+  "status": "draft_blocked"
+}

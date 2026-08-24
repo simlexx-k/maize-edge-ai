@@ -1,0 +1,64 @@
+[study]
+schema_version = "1.0"
+primary_classes = ["rust", "gray_leaf_spot", "leaf_blight"]
+operational_classes = ["healthy", "rust", "gray_leaf_spot", "northern_leaf_blight"]
+seed = 20260823
+
+[datasets.plantvillage]
+display_name = "PlantVillage"
+domain = "controlled"
+root = "data/raw/plantvillage"
+repository = "https://github.com/spMohanty/PlantVillage-Dataset.git"
+license_note = "Verify the exact dataset license and record it before publication."
+leaf_map = "leaf-map.json"
+
+[[datasets.plantvillage.classes]]
+raw_label = "Corn_(maize)___Common_rust_"
+normalized_label = "rust"
+mapping_status = "accepted"
+patterns = ["raw/color/Corn_(maize)___Common_rust_/*"]
+
+[[datasets.plantvillage.classes]]
+raw_label = "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot"
+normalized_label = "gray_leaf_spot"
+mapping_status = "accepted"
+patterns = ["raw/color/Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot/*"]
+
+[[datasets.plantvillage.classes]]
+raw_label = "Corn_(maize)___Northern_Leaf_Blight"
+normalized_label = "leaf_blight"
+mapping_status = "accepted_for_shared_syndrome_benchmark"
+patterns = ["raw/color/Corn_(maize)___Northern_Leaf_Blight/*"]
+
+[[datasets.plantvillage.classes]]
+raw_label = "Corn_(maize)___healthy"
+normalized_label = "healthy"
+mapping_status = "accepted"
+patterns = ["raw/color/Corn_(maize)___healthy/*"]
+
+[datasets.plantdoc]
+display_name = "Cropped-PlantDoc"
+domain = "field_like"
+root = "data/raw/plantdoc-cropped"
+repository = "https://github.com/pratikkayal/PlantDoc-Dataset.git"
+license_note = "CC BY 4.0 in the official repository; retain attribution and source revision."
+parent_mapping_status = "must_be_verified_against_original_detection_dataset"
+
+[[datasets.plantdoc.classes]]
+raw_label = "Corn rust leaf"
+normalized_label = "rust"
+mapping_status = "accepted"
+patterns = ["train/Corn rust leaf/*", "test/Corn rust leaf/*"]
+
+[[datasets.plantdoc.classes]]
+raw_label = "Corn Gray leaf spot"
+normalized_label = "gray_leaf_spot"
+mapping_status = "accepted"
+patterns = ["train/Corn Gray leaf spot/*", "test/Corn Gray leaf spot/*"]
+
+[[datasets.plantdoc.classes]]
+raw_label = "Corn leaf blight"
+normalized_label = "leaf_blight"
+mapping_status = "pending_expert_reconciliation"
+patterns = ["train/Corn leaf blight/*", "test/Corn leaf blight/*"]
+

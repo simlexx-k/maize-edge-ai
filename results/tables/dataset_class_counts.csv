@@ -1,0 +1,8 @@
+dataset,normalized_label,images
+plantdoc,gray_leaf_spot,68
+plantdoc,leaf_blight,192
+plantdoc,rust,116
+plantvillage,gray_leaf_spot,513
+plantvillage,healthy,1162
+plantvillage,leaf_blight,985
+plantvillage,rust,1192
